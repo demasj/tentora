@@ -1,0 +1,1812 @@
+{
+  "title": "Databricks Certified Data Engineer Associate (generated)",
+  "exam": "data-engineer-associate",
+  "source": "json",
+  "generatedAt": "2026-11-28T12:51:33+00:00",
+  "guideVersion": "2026-08-06",
+  "timeLimitMinutes": 90,
+  "passingScore": 80,
+  "sections": [
+    {
+      "name": "Databricks Intelligence Platform",
+      "weight": 6
+    },
+    {
+      "name": "Data Ingestion and Loading",
+      "weight": 21
+    },
+    {
+      "name": "Data Transformation and Modeling",
+      "weight": 22
+    },
+    {
+      "name": "Working with Lakeflow Jobs",
+      "weight": 16
+    },
+    {
+      "name": "Implementing CI/CD",
+      "weight": 10
+    },
+    {
+      "name": "Troubleshooting, Monitoring, and Optimization",
+      "weight": 10
+    },
+    {
+      "name": "Governance and Security",
+      "weight": 15
+    }
+  ],
+  "questions": [
+    {
+      "type": "single",
+      "objective": "1.1",
+      "prompt": "A data engineer finds that a recent load wrote bad records into the Delta table main.sales.orders. A colleague suggests opening the table's directory in S3 and deleting the Parquet files that hold the bad records, because that seems faster than running a query.\n\nWhat should the data engineer do?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Remove the bad records with a Delta Lake operation such as DELETE or MERGE. Delta Lake applies these changes as atomic transactions recorded in the transaction log, and editing data or log files directly in the table directory can corrupt the table.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Delete the Parquet files directly in S3. Delta Lake checks the directory on the next read and drops the missing files from the transaction log automatically.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Delete the Parquet files directly in S3, then edit the latest JSON file in the _delta_log folder by hand to remove the references to the deleted files.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Convert the table to plain Parquet, delete the files, and convert it back to Delta Lake, because Delta Lake tables cannot be changed once data is written.",
+          "correct": false
+        }
+      ],
+      "explanation": "Delta Lake adds a file-based transaction log to Parquet data files to provide ACID transactions. Databricks recommends making changes with atomic operations such as DELETE, UPDATE, MERGE, or selective overwrite, and avoiding direct work with data and transaction log files, because that can corrupt the table. Option B is wrong because the transaction log is the source of truth and does not repair itself when files are deleted outside Delta Lake. Option C is exactly the kind of direct log-file editing Databricks warns against. Option D is wrong because Delta Lake tables can be updated in place with DML, and converting back and forth is unnecessary.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/delta/"
+      ],
+      "section": "Databricks Intelligence Platform",
+      "verification": {
+        "status": "confirmed",
+        "note": "The Delta Lake page says atomic transactions let you update data and metadata, and that Databricks recommends you avoid working directly with data and transaction log files to avoid corrupting your tables, which supports A and rules out B, C and D.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q1"
+    },
+    {
+      "type": "single",
+      "objective": "1.2",
+      "prompt": "A team is moving a SQL-heavy notebook from a classic all-purpose cluster to serverless compute for notebooks. The notebook does two things:\n1. It creates a GLOBAL TEMPORARY VIEW that a second notebook reads in a different session.\n2. It uses Hive-style substitution such as ${env:run_date} and ${configName} in its SQL statements.\n\nOn serverless compute, both parts raise errors. What should the data engineer change?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Write the shared results to a Unity Catalog table, or use a session temporary view if only one session needs them. Replace the ${...} references with DECLARE VARIABLE / SET VARIABLE session variables or parameter markers such as :var.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Add a compute-scoped init script that turns on global temporary views and Hive variable substitution for the serverless compute resource.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Replace the global temporary view with CACHE TABLE so the second notebook can read the cached data, and keep the ${...} syntax by setting spark.sql.variable in the session.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Attach a compute policy to the serverless notebook that turns on Hive compatibility mode, which supports both features.",
+          "correct": false
+        }
+      ],
+      "explanation": "The serverless limitations page says global temporary views are not supported. You should use session temporary views for results used within one session, and write results to a Unity Catalog table to share them across sessions. Hive variables such as ${env:var}, ${configName}, and spark.sql.variable are also not supported. Use DECLARE VARIABLE, SET VARIABLE, session variable references, or parameter markers ('?' or ':var') instead. Option B is wrong because serverless compute does not support compute-scoped init scripts. Option C is wrong because CACHE TABLE raises an exception on serverless compute and spark.sql.variable is unsupported. Option D is wrong because serverless compute does not support compute policies.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/compute/serverless/limitations"
+      ],
+      "section": "Databricks Intelligence Platform",
+      "verification": {
+        "status": "confirmed",
+        "note": "The serverless limitations page says global temporary views are not supported and recommends session temp views or a Unity Catalog table instead. It says Hive variables (${env:var}, ${configName}, spark.sql.variable) are unsupported and points to DECLARE/SET VARIABLE or parameter markers. It also lists init scripts, compute policies and CACHE TABLE as unsupported, so B, C and D are wrong.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q2"
+    },
+    {
+      "type": "single",
+      "objective": "1.2",
+      "prompt": "A data engineer runs a large historical backfill as a single Lakeflow Jobs task on serverless compute. The backfill is expected to take about 9 days. On day 7 the run is terminated, and the job does not retry it automatically, even though retries are configured.\n\nWhat explains this, and what should the engineer do?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Serverless compute has a maximum runtime of 7 days, and runs that go past it are terminated and not retried. The engineer should split the backfill into smaller runs, for example by date range, or run it on classic compute.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Serverless jobs have a default query execution timeout of 7 days. The engineer should raise spark.databricks.execution.timeout to 10 days so the run can finish.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "The serverless compute ran out of memory. The engineer should attach the job to an instance pool with larger instances to keep it running longer.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Serverless compute stops runs that use Trigger.AvailableNow() after 7 days. The engineer should switch the task to Trigger.ProcessingTime so it runs without interruption.",
+          "correct": false
+        }
+      ],
+      "explanation": "The serverless limitations page says serverless compute has a maximum runtime of 7 days. Runs that exceed it are terminated by the platform and are not retried. To run longer workloads, break them into smaller runs or use classic compute. Option B is wrong because serverless jobs have no query execution timeout by default, and spark.databricks.execution.timeout is for setting one, not for getting around the platform's 7-day limit. Option C is wrong because serverless compute does not support instance pools. Option D is wrong because Trigger.ProcessingTime is not supported on serverless notebooks or jobs, and the 7-day limit has nothing to do with the trigger type.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/compute/serverless/limitations"
+      ],
+      "section": "Databricks Intelligence Platform",
+      "verification": {
+        "status": "confirmed",
+        "note": "The serverless limitations page says serverless compute has a maximum runtime of 7 days, and runs that exceed it are terminated and not retried, so you should split the work or use classic compute. It also says there is no query timeout by default, instance pools are unsupported, and Trigger.ProcessingTime is unsupported, so B, C and D are wrong.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q3"
+    },
+    {
+      "type": "single",
+      "objective": "2.7",
+      "prompt": "A Unity Catalog Delta table main.raw.app_events has a STRING column named raw that holds JSON documents. Some producers send a field named userId and others send UserID. A data engineer needs an expression that returns a value only when the key is spelled exactly userId, with the same case, and returns NULL otherwise.\n\nWhich expression should the engineer use?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "raw:userId",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "raw:`userId`",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "raw:['userId']",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "text": "raw.userId",
+          "correct": false
+        }
+      ],
+      "explanation": "With the <column>:<path> syntax on JSON strings, a field name inside brackets, such as raw:['userId'], is matched case-sensitively. So it returns NULL when the key is UserID. A plain path like raw:userId is matched case-insensitively, so it would also match UserID. Backticks only escape spaces and special characters, and the docs say those references are still matched case-insensitively. raw.userId uses dot notation for STRUCT fields. That is not the JSON-string extraction operator, so it does not apply to a STRING column.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/semi-structured/json"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The JSON page says names inside brackets match case-sensitively (raw:['OWNER'] returns null), and plain paths and backtick references match case-insensitively.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q4"
+    },
+    {
+      "type": "multiple",
+      "objective": "2.7",
+      "prompt": "A data engineer ingests nested JSON into the Unity Catalog table main.sales.orders. The column items is a native ARRAY<STRUCT<sku STRING, qty INT>> column. The query SELECT items[*].sku FROM main.sales.orders fails with the error [INVALID_USAGE_OF_STAR_OR_REGEX].\n\nWhich TWO approaches return the sku values from the items array? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "SELECT items.sku FROM main.sales.orders, which returns an array of all sku values for each row",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "SELECT explode(items) AS item FROM main.sales.orders, then select item.sku from the result so that each array element becomes its own row",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "SELECT items:[*].sku FROM main.sales.orders, using the colon operator on the array column",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "SELECT collect_set(items).sku FROM main.sales.orders",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "SELECT items[*]['sku'] FROM main.sales.orders, because bracket notation after [*] is supported on native arrays",
+          "correct": false
+        }
+      ],
+      "explanation": "The [*] syntax works only inside a JSON path expression that follows the : operator on a JSON STRING column. On a native ARRAY column it raises INVALID_USAGE_OF_STAR_OR_REGEX. To get a field from every element of an array of structs, the docs say to use array_column.field_name, transform, or explode. items.sku returns an array of the field values. explode turns each element into a row, and you can then select item.sku. The colon operator is for JSON strings, not native arrays. collect_set is an aggregate that builds an array from many rows, so it does not extract fields. Bracket notation after [*] is still [*] on a native array, so it fails the same way.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/semi-structured/json",
+        "https://docs.databricks.com/aws/en/semi-structured/complex-types"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The JSON page says [*] on a native ARRAY column returns INVALID_USAGE_OF_STAR_OR_REGEX and points to array_column.field_name, transform, or explode; the complex-types page shows column_name.field1 returning an array and explode producing one row per element.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q5"
+    },
+    {
+      "type": "single",
+      "objective": "2.7",
+      "prompt": "On Databricks Runtime 16.4, a data engineer loads CSV records stored as strings in the column csv_string into an existing Unity Catalog table that has one VARIANT column, v. The engineer runs:\n\nINSERT INTO main.raw.csv_variant (v)\nSELECT FROM_CSV(csv_string, 'v variant').v\nFROM main.raw.csv_source;\n\nEach resulting VARIANT value contains only the first field of its CSV row instead of the whole row. What should the engineer change?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Replace FROM_CSV with PARSE_JSON(csv_string), because PARSE_JSON accepts CSV text as well",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "Add the option map('singleVariantColumn', 'v') to FROM_CSV so that each row becomes one VARIANT object",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Upgrade to Databricks Runtime 17.1, because earlier runtimes support only the first CSV field as VARIANT",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Use FROM_CSV(csv_string, 'variant') with no schema name, as is done with FROM_XML",
+          "correct": false
+        }
+      ],
+      "explanation": "To ingest CSV strings as VARIANT, set the singleVariantColumn option to the name of the VARIANT field in the schema: FROM_CSV(csv_string, 'v variant', map('singleVariantColumn', 'v')).v. Without that option, from_csv reads only the first field of each row. PARSE_JSON parses JSON, not CSV. CSV-to-variant is supported from Databricks Runtime 16.4, so no upgrade is needed. The 'variant' schema-string form shown in the docs is for FROM_XML, not FROM_CSV.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/ingestion/variant"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The variant ingestion page says to set singleVariantColumn to the VARIANT field name, e.g. FROM_CSV(csv_string, 'v variant', map('singleVariantColumn','v')).v, says that without it from_csv reads only the first field, and lists CSV as supported on 16.4 and above.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q6"
+    },
+    {
+      "type": "multiple",
+      "objective": "2.1",
+      "prompt": "An analyst wants to create Unity Catalog managed tables with the Create or modify a table using file upload page. On the laptop the analyst has orders_2026.zip, which contains 6 CSV files, and two Excel workbooks, budget.xlsx and forecast.xlsx.\n\nWhich TWO statements about this upload are correct? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "The zip archive cannot be uploaded as is. The analyst must extract the CSV files first, because compressed files are not supported.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "The two Excel workbooks must be uploaded one at a time, because only one Excel file can be uploaded at once.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Excel files can be previewed with any compute resource, including group clusters.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The page accepts up to 50 files per upload, as long as each file is smaller than 2 GB.",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "Uploaded files are kept permanently in a Unity Catalog volume, so the same files can be reused for later uploads.",
+          "correct": false
+        }
+      ],
+      "explanation": "The file upload page does not support compressed files such as zip and tar. It also allows only one Excel file at a time. Excel files require a SQL warehouse, serverless compute, or compute running Databricks Runtime 17.1 or above. Group clusters are not supported for preview and configuration at all. The page accepts up to 10 files at a time, and their total size must be under 2 GB, not 2 GB per file. Uploaded files go to a secure internal location that is garbage collected daily, not to a permanent volume.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/ingestion/create-or-modify-table"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The file upload page says compressed files such as zip and tar are not supported, only one Excel file can be uploaded at a time, the limit is 10 files under 2 GB total, group clusters are not supported, and uploads are garbage collected daily.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q7"
+    },
+    {
+      "type": "multiple",
+      "objective": "2.1",
+      "prompt": "A data engineer uses the add data UI (+ New > Add data > Amazon S3) to create a managed table in main.marketing from files in an S3 path. The path is covered by a Unity Catalog external location. The engineer already has USE CATALOG on main and USE SCHEMA on main.marketing, but cannot complete the process.\n\nWhich TWO additional privileges does the engineer need? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "READ FILES on the external location",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "CREATE TABLE on the main.marketing schema",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "WRITE FILES on the external location",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "An instance profile attached to the selected compute resource",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "MODIFY on the main catalog",
+          "correct": false
+        }
+      ],
+      "explanation": "To load data through a Unity Catalog external location with the add data UI, you need READ FILES on the external location, CREATE TABLE and USE SCHEMA on the target schema, and USE CATALOG on the parent catalog. The UI only reads the source files and writes a managed table, so WRITE FILES on the external location is not required. An instance profile is needed only by the legacy S3 table import page, which writes to the Hive metastore. MODIFY on the catalog is not one of the listed requirements.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/add-data-external-locations"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The external locations page lists READ FILES on the external location plus CREATE TABLE and USE SCHEMA on the schema and USE CATALOG on the catalog; instance profiles apply only to the legacy S3 import page.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q8"
+    },
+    {
+      "type": "single",
+      "objective": "2.2",
+      "prompt": "Each morning about 5,000 new JSON files land in a single directory of a GCS external location. They must be loaded into the Unity Catalog table main.web.sessions with COPY INTO. Only one process produces the files. To speed up the load, a data engineer plans to start 5,000 concurrent COPY INTO commands, each using FILES = ('<one file name>').\n\nWhat does Databricks guidance say about this plan?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "COPY INTO does not support concurrent invocations against the same table, so the commands would all fail except the first.",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "The plan is the recommended pattern, because concurrent single-file commands always perform better than one large command.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "COPY INTO should not be run concurrently just to improve performance. A single COPY INTO over multiple files typically performs better, and Auto Loader is recommended when possible for directories with very many files.",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "text": "The engineer should use one COPY INTO with FILES listing all 5,000 file names, because FILES has no limit on the number of files.",
+          "correct": false
+        }
+      ],
+      "explanation": "COPY INTO supports concurrent invocations on distinct sets of input files. However, Databricks says it should not be run concurrently to improve performance, because a single command with multiple files typically performs better than many concurrent single-file commands. Concurrency is meant for cases where producers cannot coordinate, or where a very large directory is ingested one sub-directory at a time. For directories with very many files, Databricks recommends Auto Loader when possible. Option a is wrong because concurrency is supported. Option b reverses the guidance. Option d is wrong because FILES is limited to 1,000 file names.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/sql/language-manual/delta-copy-into"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The COPY INTO reference says concurrent invocations are supported but should not be used to improve performance because one command over many files typically performs better, recommends Auto Loader for directories with very many files, and limits FILES to 1000.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q9"
+    },
+    {
+      "type": "single",
+      "objective": "2.2",
+      "prompt": "A partner drops Parquet files at the root of its own bucket, s3://partner-drop. No Unity Catalog external location covers this bucket. However, the data engineer has READ FILES on a Unity Catalog storage credential named partner_cred that grants access to the bucket. The engineer must load the files incrementally into the Unity Catalog table main.partner.orders.\n\nWhich statement is correct?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "COPY INTO main.partner.orders FROM 's3://partner-drop/' WITH (CREDENTIAL partner_cred) FILEFORMAT = PARQUET",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "COPY INTO main.partner.orders FROM 's3://partner-drop/' FILEFORMAT = PARQUET FORMAT_OPTIONS ('credential' = 'partner_cred')",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "COPY INTO cannot read from a path that is not defined as an external location, so the engineer must create one before running any load.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "COPY INTO main.partner.orders FROM 's3://partner-drop/' FILEFORMAT = PARQUET COPY_OPTIONS ('AWS_ACCESS_KEY' = '...', 'AWS_SECRET_KEY' = '...')",
+          "correct": false
+        }
+      ],
+      "explanation": "The COPY INTO source clause accepts WITH (CREDENTIAL credential_name). You use it when the file location is not included in an external location. Access through a named storage credential with READ FILES is a supported method. Because the source is a root path, the docs also say to add a trailing slash, as in s3://partner-drop/. FORMAT_OPTIONS are passed to the data source reader, not used for credentials. External locations are not the only access method, so option c is wrong. Inline temporary AWS keys go in the WITH (CREDENTIAL (...)) clause, not in COPY_OPTIONS, which accept only force and mergeSchema.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/sql/language-manual/delta-copy-into"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The COPY INTO syntax allows source WITH (CREDENTIAL credential_name) when the path is not in an external location, accepts a named storage credential with READ FILES, asks for a trailing slash on root paths, and lists only force and mergeSchema as COPY_OPTIONS.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q10"
+    },
+    {
+      "type": "single",
+      "objective": "2.3",
+      "prompt": "On Databricks Runtime 16.4, a data engineer runs an Auto Loader stream with cloudFiles.schemaLocation set and cloudFiles.schemaEvolutionMode set to addNewColumnsWithTypeWidening. The stream writes Parquet files into a Unity Catalog table. The existing column quantity is INT and status_code is INT. New files arrive in which quantity holds LONG values and status_code holds STRING values.\n\nHow does Auto Loader handle these changes?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Both columns are changed to STRING so that no data is lost.",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "quantity is widened from INT to LONG. The status_code values, which would need an unsupported INT-to-STRING change, are placed in the rescued data column.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "The stream fails with failOnNewColumns behavior and does not restart until the schema is updated by hand.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Neither column changes, and both sets of mismatched values are silently dropped.",
+          "correct": false
+        }
+      ],
+      "explanation": "addNewColumnsWithTypeWidening works like addNewColumns, but it also widens supported data types, such as INT to LONG or FLOAT to DOUBLE, without rewriting data. Type changes that are not supported, such as INT to STRING, are added to the rescued data column. Auto Loader does not convert columns to STRING, and it does not drop mismatched data. Failing without an automatic schema update is the failOnNewColumns mode, which is a different setting.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The schema page says addNewColumnsWithTypeWidening widens supported types such as int to long and puts unsupported changes such as int to string in the rescued data column, and that this mode is in Public Preview on DBR 16.4 and above.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q11"
+    },
+    {
+      "type": "single",
+      "objective": "2.6",
+      "prompt": "A team of SQL analysts works only in the Databricks SQL editor with a SQL warehouse. Today they run a scheduled COPY INTO to load CSV files that keep arriving in a Unity Catalog volume into a Unity Catalog table. File volumes are growing fast, and the team wants a more scalable, robust incremental ingestion approach without leaving SQL or writing Python or Scala.\n\nWhich approach does Databricks recommend?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Keep COPY INTO and add COPY_OPTIONS ('force' = 'true') so that every run reloads the full directory",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "Create a streaming table in Databricks SQL with CREATE STREAMING TABLE, which uses Auto Loader to ingest the files incrementally",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Rewrite the load as a Scala Structured Streaming job that uses the cloudFiles source",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Download the files each day and load them through the Create or modify a table using file upload page",
+          "correct": false
+        }
+      ],
+      "explanation": "For SQL users, Databricks recommends streaming tables as a more scalable and robust alternative to COPY INTO for file ingestion. For cloud object storage at the most automated layer, the recommended option is Auto Loader with Databricks SQL, using CREATE STREAMING TABLE syntax. Setting force = true turns off idempotency and reloads files that were already loaded, which creates duplicates. A Scala Structured Streaming job breaks the SQL-only requirement and is the most customizable but least managed layer. The file upload page is a manual tool for small local files, with a limit of 10 files under 2 GB total, so it does not fit continuous ingestion.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/ingestion/",
+        "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/copy-into/"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The ingestion overview recommends CREATE STREAMING TABLE (Auto Loader with Databricks SQL) as the alternative to COPY INTO, and the COPY INTO page tells SQL users to use streaming tables for more scalable, robust file ingestion.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q12"
+    },
+    {
+      "type": "single",
+      "objective": "3.7",
+      "prompt": "A data engineer keeps a set of data quality rules in a Python dictionary:\n\n`rules = {\"valid_count\": \"count > 0\", \"valid_page\": \"current_page_id IS NOT NULL AND current_page_title IS NOT NULL\"}`\n\nThe same rules must apply to several silver datasets in a Lakeflow Declarative Pipeline. Any row that breaks any rule must be kept out of the target, and the pipeline update must keep running. Which approach meets these requirements?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Decorate each dataset function with `@dp.expect_all_or_drop(rules)`",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Decorate each dataset function with `@dp.expect_all(rules)`",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Decorate each dataset function with `@dp.expect_all_or_fail(rules)`",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "In SQL, pass the dictionary to a single clause: `CONSTRAINT rules EXPECT (rules) ON VIOLATION DROP ROW`",
+          "correct": false
+        }
+      ],
+      "explanation": "Only Python lets you group several expectations and give them one shared action. You do this with `expect_all`, `expect_all_or_drop` and `expect_all_or_fail`, which take a dictionary that maps each expectation name to its constraint. You can reuse the same dictionary on many datasets. `expect_all_or_drop` drops the invalid rows before they are written, and the update keeps running.\n\nWhy the other options are wrong:\n- `expect_all` uses the default warn action, so invalid rows are still written to the target.\n- `expect_all_or_fail` makes the update fail when it finds an invalid row.\n- SQL does not support grouping expectations from a dictionary. Each SQL CONSTRAINT needs its own name and its own Boolean expression.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/ldp/expectations"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The expectations page says only Python can group several expectations with a shared action through expect_all, expect_all_or_drop and expect_all_or_fail, which take a dictionary; the drop action removes invalid records, warn writes them, and fail stops the update.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q13"
+    },
+    {
+      "type": "multiple",
+      "objective": "3.7",
+      "prompt": "A data engineer is writing expectations for a silver streaming table in a Lakeflow Declarative Pipeline. Which TWO constraint expressions are valid in an expectation? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "`year(transaction_date) >= 2020`",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "`CASE WHEN type = 'ORDER' THEN status IN ('PENDING', 'COMPLETED', 'CANCELLED') WHEN type = 'REFUND' THEN status IN ('PENDING', 'APPROVED', 'REJECTED') ELSE false END`",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "`customer_id IN (SELECT id FROM silver.customers)`",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "`validate_email_udf(email)`, where `validate_email_udf` is a custom Python function defined in the pipeline",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "An expression that calls an external address-verification REST service for each row",
+          "correct": false
+        }
+      ],
+      "explanation": "An expectation constraint must be valid SQL that returns true or false for each record. SQL functions such as `year()` and CASE statements are allowed, and the documentation gives both as examples.\n\nWhy the other options are wrong: the documentation says constraints cannot contain:\n- subqueries that reference other tables, which rules out the `IN (SELECT ...)` lookup\n- custom Python functions, which rules out the UDF\n- external service calls, which rules out the REST call",
+      "sources": [
+        "https://docs.databricks.com/aws/en/ldp/expectations"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The page gives year(transaction_date) >= 2020 and the CASE statement as constraint examples, and says constraints cannot contain custom Python functions, external service calls, or subqueries that reference other tables.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q14"
+    },
+    {
+      "type": "single",
+      "objective": "3.7",
+      "prompt": "A data engineer creates a Unity Catalog silver table with `CONSTRAINT customers_pk PRIMARY KEY(customer_id)`, expecting it to stop duplicate customers. Later, a batch job inserts a row whose `customer_id` already exists in the table. What happens?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "The insert succeeds, because primary key constraints on Databricks are informational and not enforced. Uniqueness has to be checked some other way.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "The transaction fails with a constraint violation error, as it would for a CHECK constraint.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "The duplicate row is silently dropped, and the existing row is kept.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The new row replaces the existing row with the same `customer_id`.",
+          "correct": false
+        }
+      ],
+      "explanation": "Databricks has two kinds of constraints. Enforced constraints are NOT NULL and CHECK: when one is violated, the transaction fails. Informational constraints are primary key, foreign key and unique: they describe relationships, can help query optimization, and are not enforced. So the duplicate row is inserted with no error. To keep silver data unique, the engineer needs a separate check, such as deduplication logic or validation rules.\n\nWhy the other options are wrong:\n- Failing the transaction only happens with enforced constraints.\n- Silently dropping the row and replacing the existing row are both behaviours the primary key does not provide.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/tables/constraints",
+        "https://docs.databricks.com/aws/en/transform/validate"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The constraints page says primary key, foreign key and unique constraints are informational only and not enforced, while only NOT NULL and CHECK make the transaction fail when violated.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q15"
+    },
+    {
+      "type": "single",
+      "objective": "3.3",
+      "prompt": "A silver table `user_prefs` has the columns `user_id` STRING and `prefs` MAP<STRING, STRING>. A data engineer needs one output row for each key-value pair in `prefs`, with the key in a column named `pref_name` and the value in a column named `pref_value`. Which query does this?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "`SELECT user_id, explode(prefs) AS (pref_name, pref_value) FROM user_prefs`",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "`SELECT user_id, prefs.* FROM user_prefs`",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "`SELECT user_id, prefs[\"pref_name\"], prefs[\"pref_value\"] FROM user_prefs`",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "`SELECT user_id, collect_list(prefs) AS pref_name FROM user_prefs GROUP BY user_id`",
+          "correct": false
+        }
+      ],
+      "explanation": "`explode()` unpacks ARRAY and MAP columns into rows. For a MAP, it returns the key and the value as two columns, and you name them with a two-part alias such as `AS (column1_name, column2_name)`.\n\nWhy the other options are wrong:\n- The star operator (`.*`) selects the fields of a nested struct. It does not turn map entries into rows.\n- `prefs[\"pref_name\"]` looks up a key that is literally named 'pref_name'.\n- `collect_list` does the opposite of what is needed: it gathers values into an array.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/semi-structured/complex-types"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The complex-types page shows explode() on a MAP column with a two-part alias, SELECT explode(map_name) AS (column1_name, column2_name), and says the star operator unpacks nested fields.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q16"
+    },
+    {
+      "type": "single",
+      "objective": "3.3",
+      "prompt": "A silver table `orders` has a column `line_items` of type ARRAY<STRUCT<sku: STRING, qty: INT>>. One row holds `[{\"sku\":\"A\",\"qty\":1}, {\"sku\":\"B\",\"qty\":2}]`. For that row, what does `SELECT line_items.sku FROM orders` return?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "One row with the array ['A', 'B']",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Two rows, one with 'A' and one with 'B'",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "One row with only 'A', the first element of the array",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "An error, because dot notation only works on STRUCT columns and not on arrays",
+          "correct": false
+        }
+      ],
+      "explanation": "You can use dot notation to reach fields of the structs inside an array. The query returns one array that holds the values of that field for every element, so this row returns ['A', 'B'].\n\nWhy the other options are wrong:\n- Two rows, one per element, is what `explode()` produces. Dot notation does not do that.\n- Dot notation does not return only the first element.\n- Dot notation does not raise an error on an array of structs.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/semi-structured/complex-types"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The page says dot notation on fields inside an array returns an array of all values for that field, for example SELECT column_name.field1.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q17"
+    },
+    {
+      "type": "multiple",
+      "objective": "3.3",
+      "prompt": "While building a silver customer dataset from the bronze table `bronze.customer` (loaded into the PySpark DataFrame `df_customer`), a data engineer must remove the columns `c_phone` and `c_comment` and keep every row. Which TWO approaches do this? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "`df_customer.drop(\"c_phone\", \"c_comment\")`",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "`SELECT * EXCEPT (c_phone, c_comment) FROM bronze.customer`",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "`df_customer.dropDuplicates([\"c_phone\", \"c_comment\"])`",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "`df_customer.filter(col(\"c_phone\").isNotNull() & col(\"c_comment\").isNotNull())`",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "`df_customer.withColumnRenamed(\"c_phone\", \"c_comment\")`",
+          "correct": false
+        }
+      ],
+      "explanation": "The documentation lists two ways to remove columns: leave them out with a `select * except` style query, or use the DataFrame `drop` method, which accepts several column names at once.\n\nWhy the other options are wrong:\n- `dropDuplicates` removes duplicate rows. It does not remove columns.\n- `filter` removes rows and keeps all the columns.\n- `withColumnRenamed` only renames a column. Here it would produce a second column named `c_comment`, and neither column would be removed.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/pyspark/basics",
+        "https://docs.databricks.com/aws/en/transform/validate"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "PySpark basics says you remove columns by leaving them out with select(*) except or by using drop, which accepts several columns at once, and the validate page shows the * EXCEPT syntax in SQL.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q18"
+    },
+    {
+      "type": "single",
+      "objective": "3.4",
+      "prompt": "A data engineer writes this Gold aggregation:\n\n`SELECT region, year(order_date) AS yr, sum(amount) AS total FROM silver.sales GROUP BY ALL`\n\nWhich GROUP BY clause is it equivalent to?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "`GROUP BY region, year(order_date)`",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "`GROUP BY region, year(order_date), amount`",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "No GROUP BY clause at all, which gives one global aggregate row",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "None, because `GROUP BY ALL` is only valid when every SELECT expression is a plain column name",
+          "correct": false
+        }
+      ],
+      "explanation": "`GROUP BY ALL` is shorthand. It adds every SELECT-list expression that does not contain an aggregate function as a grouping expression. Here that means `region` and `year(order_date)`. `sum(amount)` contains an aggregate, so it is left out.\n\nWhy the other options are wrong:\n- `amount` is not grouped, because it only appears inside the aggregate.\n- A global aggregation happens only when the SELECT list has no non-aggregate expressions.\n- `GROUP BY ALL` works with expressions as well as plain column names.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-qry-select-groupby"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The GROUP BY reference says GROUP BY ALL adds every SELECT-list expression that has no aggregate function as a grouping expression.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q19"
+    },
+    {
+      "type": "single",
+      "objective": "3.4",
+      "prompt": "For a BI summary table, a data engineer runs:\n\n`SELECT region, channel, product, sum(revenue) FROM silver.sales GROUP BY CUBE(region, channel, product)`\n\nHow many grouping sets does Databricks aggregate over?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "8, which is every combination of the three columns, including the empty set for the grand total",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "4: (region, channel, product), (region, channel), (region) and ()",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "3, one for each column",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "7, which is every non-empty combination, with no grand total",
+          "correct": false
+        }
+      ],
+      "explanation": "CUBE is shorthand for GROUPING SETS that covers every combination of the listed columns. A CUBE of N elements produces 2^N grouping sets, so CUBE with three columns gives 2^3 = 8. One of them is the empty grouping set `()`, which is the grand total.\n\nWhy the other options are wrong:\n- 4 grouping sets is what ROLLUP produces, because a ROLLUP of N elements gives N+1 grouping sets.\n- 3 and 7 leave out combinations, and 7 also leaves out the grand total.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-qry-select-groupby"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The GROUP BY reference says a CUBE of N elements gives 2^N grouping sets, including the empty set (), and a ROLLUP gives N+1.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q20"
+    },
+    {
+      "type": "single",
+      "objective": "3.5",
+      "prompt": "A Structured Streaming job on a classic cluster aggregates events into a silver table. It ran with `spark.sql.shuffle.partitions = 200`. To re-measure performance, a data engineer sets the property to 64 and restarts the stream from the same checkpoint location. What should the engineer understand about this change?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "This value cannot be changed between query restarts from the same checkpoint location, so the experiment has to use a stream with a new checkpoint location.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "The new value takes effect at the next micro-batch, and the stream rebalances its state automatically.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Adaptive query execution will coalesce the streaming shuffle partitions anyway, so the setting has no effect either way.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The property can only be set when the cluster is created, so the cluster must be recreated before the new value applies.",
+          "correct": false
+        }
+      ],
+      "explanation": "The AQE configuration documentation says that, for Structured Streaming, you can't change `spark.sql.shuffle.partitions` between query restarts from the same checkpoint location. Restarting from the existing checkpoint is therefore not a valid way to test a new value. The test needs a stream that starts from a new checkpoint location.\n\nWhy the other options are wrong:\n- The new value does not take effect at the next micro-batch.\n- AQE does not apply to streaming queries, so it will not coalesce these partitions.\n- Spark properties can also be set inside a notebook, which applies to that notebook's SparkSession, so recreating the cluster is not required.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/optimizations/aqe",
+        "https://docs.databricks.com/aws/en/spark/conf"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The AQE page says that for Structured Streaming you can't change spark.sql.shuffle.partitions between restarts from the same checkpoint and that AQE doesn't apply to streaming queries; the Spark conf page shows properties can be set inside a notebook.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q21"
+    },
+    {
+      "type": "single",
+      "objective": "3.5",
+      "prompt": "A data engineer runs a batch query: `SELECT ... FROM small_dim d LEFT OUTER JOIN big_fact f ON d.key = f.key`. The `small_dim` table is about 10 MB, and adaptive query execution (AQE) uses default settings. The final plan still shows a sort merge join, and `small_dim` was not broadcast. What is the most likely reason?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "AQE can't broadcast the left side of a LEFT OUTER JOIN, and `small_dim` is on the left side.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "The default `spark.databricks.adaptive.autoBroadcastJoinThreshold` is 1 MB, so a 10 MB table is too large to broadcast.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "AQE never changes a sort merge join into a broadcast hash join at runtime, so only a hint can produce a broadcast.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "AQE reordered the joins and moved `small_dim` to the right side, where it can't be broadcast.",
+          "correct": false
+        }
+      ],
+      "explanation": "The AQE FAQ says that some join types can't broadcast one side, and that AQE can't broadcast the left side of a LEFT OUTER JOIN. That is why `small_dim` was not broadcast here, even though it is below the threshold.\n\nWhy the other options are wrong:\n- The default runtime broadcast threshold is 30MB, not 1 MB, so 10 MB is below it.\n- Changing a sort merge join into a broadcast hash join at runtime is one of AQE's main features.\n- AQE doesn't reorder joins at runtime.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/optimizations/aqe"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The AQE FAQ says AQE can't broadcast the left side of a LEFT OUTER JOIN, the default autoBroadcastJoinThreshold is 30MB, and AQE doesn't reorder joins at runtime.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q22"
+    },
+    {
+      "type": "multiple",
+      "objective": "4.2",
+      "prompt": "A data engineer has a notebook that reads its filter value with dbutils.widgets.dropdown(\"year\", \"2025\", years) and dbutils.widgets.get(\"year\"). They add the notebook as a task in a Lakeflow Job. Scheduled runs should always filter on 2025. Once, an analyst needs a single run for 2024, and the saved job configuration must not change.\n\nWhich TWO actions meet these requirements? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "In the notebook task configuration, click Add under Parameters and add a parameter with Key year and Value 2025.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "For the one-off run, use Run now with different settings and enter 2024 as the value of the year parameter.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Change the widget default in the notebook to 2024, run the job, then change it back to 2025.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Clone the notebook task, set the clone's year parameter to 2024, and disable the original task for the run.",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "Name the task parameter widgets.year, because task parameters only reach notebook widgets when they have the widgets. prefix.",
+          "correct": false
+        }
+      ],
+      "explanation": "The Lakeflow Jobs quickstart adds a notebook task parameter with Key year and Value 2025. The key matches the widget name, so the notebook reads it. To run once with another value, you use Run now with different settings and enter the new value (2024). That run leaves the saved job configuration as it is. Editing the notebook default changes the code and still means editing things around the run. Cloning and disabling tasks changes the job's settings, which the requirement rules out. No widgets. prefix is needed: the key is simply the widget name.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/jobs-quickstart"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "The quickstart adds a notebook task parameter with Key 'year' and Value '2025', matching the widget name with no prefix. It then re-runs the job via 'Run now with different settings' with 2024 entered in the Value field.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q23"
+    },
+    {
+      "type": "multiple",
+      "objective": "4.2",
+      "prompt": "A Lakeflow Job contains a pipeline task that runs a Lakeflow pipeline that reads from a streaming source. The data engineer wants to be alerted when the pipeline's streaming backlog grows too large. They open Metric thresholds on the pipeline task, but this does not give them what they need.\n\nWhich TWO approaches can the engineer use to monitor the pipeline's streaming backlog? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Create a Databricks SQL alert that queries the pipeline event log.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Define a pipeline event hook for custom monitoring of the pipeline.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Select a streaming backlog metric in the pipeline task's Metric drop-down and configure a job notification on it.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Set a Run duration Warning threshold on the pipeline task, because backlog thresholds and duration thresholds are the same event for pipeline tasks.",
+          "correct": false
+        }
+      ],
+      "explanation": "The docs say streaming backlog metric thresholds and notifications aren't supported for pipeline tasks. They name two alternatives: a Databricks SQL alert that queries the pipeline event log, or a pipeline event hook. Choosing a backlog metric on the pipeline task is exactly the unsupported option. A Run duration warning fires when the task runs longer than expected. It does not measure streaming backlog.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/tasks/pipeline",
+        "https://docs.databricks.com/aws/en/jobs/configure-task"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "The pipeline task page says streaming backlog metric thresholds and notifications aren't supported for pipeline tasks. It recommends a Databricks SQL alert on the pipeline event log or a pipeline event hook instead, and configure-task describes Run duration as a separate completion-time threshold.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q24"
+    },
+    {
+      "type": "single",
+      "objective": "4.3",
+      "prompt": "A data engineer adds a Scheduled trigger to a Lakeflow Job using Schedule type Simple, set to every 24 hours. The job is now running at a seemingly random time of day. The business needs it to start at 02:00 UTC every day.\n\nWhat should the engineer do?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Change the trigger to an Advanced schedule and set the period, a start time of 02:00, and the UTC time zone, optionally editing it in Quartz cron syntax.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Keep the Simple schedule and set its first-run time field to 02:00 UTC.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Keep the Simple schedule and click Run now at exactly 02:00 UTC, because simple intervals are anchored to the most recent manual run.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Change the interval of the Simple schedule to 12 hours so that one of the two daily runs lands at 02:00 UTC.",
+          "correct": false
+        }
+      ],
+      "explanation": "A simple schedule only takes an interval and a unit of time. You cannot set the time of its first run, because the scheduler picks a time when you configure the schedule. An Advanced schedule lets you set the period, starting time and time zone, with optional Quartz cron syntax. A simple schedule has no first-run time field. The docs don't say a manual run re-anchors the interval. Changing the interval to 12 hours does not control when the runs happen.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/scheduled"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "The page says you cannot specify the time for the first run of a simple schedule. An Advanced schedule lets you set the period, starting time and time zone, with optional Quartz cron syntax.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q25"
+    },
+    {
+      "type": "single",
+      "objective": "4.3",
+      "prompt": "A data engineer configures a table update trigger on a Lakeflow Job to monitor these objects: the managed tables sales.orders and sales.customers, the materialized view sales.daily_mv, the view sales.enriched_v (which depends on 4 tables), and the view sales.risk_v (which depends on 4 tables, one of which is sales.orders). File events are not enabled on some of the underlying tables. The trigger can't be saved.\n\nWhat explains this?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "The trigger counts as 11 tables: each table and the materialized view count as one, each view counts as its source tables, and sales.orders is counted again for risk_v. A trigger over 10 tables needs file events on every monitored table, including the views' source tables.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "The trigger counts as 5 objects, so it is within the limit. The save fails because table update triggers cannot monitor materialized views.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "The trigger counts as 10 tables, because sales.orders is counted only once even though risk_v also depends on it. The save fails because the limit without file events is 5 tables.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The limit is 25 tables whether or not file events are enabled, so the save must be failing because the Run as principal lacks MANAGE on the views.",
+          "correct": false
+        }
+      ],
+      "explanation": "The limit applies to physical tables. Each table, materialized view or streaming table counts as one. Each view counts as the number of source tables it depends on, and source tables are counted separately for each view. So the count is 2 + 1 + 4 + 4 = 11. A trigger with more than 10 tables needs file events on every monitored table, including view sources. Otherwise it can't be saved or fails to evaluate. Materialized views are supported. Shared sources are not de-duplicated. The 25-table limit applies only when file events are enabled. The permission the Run as principal needs is SELECT, not MANAGE.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/trigger-table-update"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "Each table or materialized view counts as one and each view counts as its source tables, counted separately per view (2+1+4+4=11). A trigger over 10 tables needs file events on every monitored table or it can't be saved, and the Run as principal needs SELECT.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q26"
+    },
+    {
+      "type": "single",
+      "objective": "4.4",
+      "prompt": "Another team writes to a Unity Catalog external Delta table, partner.shipments, at irregular times. You don't know how their process works. Your Lakeflow Job should run soon after the table changes. A colleague suggests adding a file arrival trigger on the table's storage path in S3.\n\nWhat is the best approach?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Add a table update trigger that monitors partner.shipments, because file arrival trigger paths must not contain external tables.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Add the file arrival trigger on the table's storage path and set Wait after last change in seconds so that each Delta commit's files are processed together.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Schedule the job every minute with a cron expression, because data-driven triggers can't detect changes made by processes outside your job.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Add the file arrival trigger on a parent path of the table's storage location, because the trigger checks subdirectories recursively and the restriction only applies to the exact table path.",
+          "correct": false
+        }
+      ],
+      "explanation": "Table update triggers are meant for running a job when new data is ready without knowing which processes update the table. They support Unity Catalog external tables backed by Delta Lake. A path used for a file arrival trigger must not contain external tables, and a parent path still contains the table, so options b and d don't work. Table update triggers do detect changes made outside your job. The scheduler isn't meant for low-latency work, and polling every minute wastes runs.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/trigger-table-update",
+        "https://docs.databricks.com/aws/en/jobs/file-arrival-triggers"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "Table update triggers support Unity Catalog external tables backed by Delta Lake and work 'without knowledge of the processes that update a table'. The file arrival page says the trigger path must not contain external tables.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q27"
+    },
+    {
+      "type": "single",
+      "objective": "4.4",
+      "prompt": "Your team owns a Lakeflow pipeline and a notebook that builds aggregates from the pipeline's output. Right now, one Lakeflow Job runs the pipeline at 01:00 and a separate job runs the notebook at 03:00. Sometimes the pipeline update takes longer than two hours, and the notebook then aggregates incomplete data. On most days the pipeline finishes by 01:30.\n\nWhat is the best way to orchestrate this?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Use one job scheduled at 01:00 with a pipeline task for the pipeline and a notebook task that depends on the pipeline task.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Move the notebook job's schedule to 05:00 to leave a larger safety margin.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Add a file arrival trigger to the notebook job on the managed storage location of the pipeline's schema.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Add a retry policy to the notebook task with a 30-minute retry interval, so it reruns until the pipeline has finished.",
+          "correct": false
+        }
+      ],
+      "explanation": "Lakeflow Jobs defines relationships between tasks procedurally. When the same team owns both steps, a pipeline task followed by a dependent notebook task makes the notebook start as soon as the update finishes. A pipeline task in a triggered job starts one update and stops when the update completes. A later fixed time still guesses at data availability and adds hours of delay on most days. File arrival trigger paths must not contain managed locations of catalogs and schemas. Retries only happen when a task fails. A notebook that reads incomplete data still succeeds, so it would not be retried.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/tasks/pipeline",
+        "https://docs.databricks.com/aws/en/jobs/file-arrival-triggers"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "Jobs define relationships between tasks, and in a triggered job a pipeline task starts a single update and stops when it completes. File arrival trigger paths must not contain managed locations of catalogs and schemas.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q28"
+    },
+    {
+      "type": "single",
+      "objective": "4.1",
+      "prompt": "A data engineer needs a Lakeflow Job to run the same notebook for every combination of 5 regions and 6 tables (30 combinations). Their plan is an outer For each task over the regions whose nested task is a second For each task over the tables.\n\nWhat is the correct way to implement this loop?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Use a single For each task whose Inputs is a JSON array of 30 objects such as {\"region\": \"emea\", \"table\": \"orders\"}. Its nested notebook task gets the parameters {{input.region}} and {{input.table}}.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Build the nested design as planned. The inner For each task can read the outer iteration's value with {{input.input}}.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Use a For each task over the regions and make a downstream notebook task depend on the nested task directly, so it can loop over the tables for each region.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Use an If/else condition task that compares a region parameter, so that the true branch loops back to the same notebook task until every table is processed.",
+          "correct": false
+        }
+      ],
+      "explanation": "The nested task of a For each task must be a standard task type, and it cannot be another For each task. Inputs can be a JSON array of objects, and the nested task reads each field with {{input.<key>}}. A flat list of region and table pairs therefore covers all 30 combinations in one loop. Nested For each tasks are not allowed, so {{input.input}} has nothing to read. A downstream task cannot set the nested task as a dependency. It can only depend on the top-level For each task. An If/else task adds branching, but task graphs have no loop-back edge to repeat a task.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/tasks/for-each",
+        "https://docs.databricks.com/aws/en/jobs/tasks/if-else"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "The For each page says you cannot add another For each task as the nested task. Inputs can be an array of objects referenced with {{input.<key>}}, and a downstream task cannot set the nested task as a dependency directly.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q29"
+    },
+    {
+      "type": "single",
+      "objective": "5.4",
+      "prompt": "A GitHub Actions workflow has a job step that runs `databricks bundle deploy` from the repository root. The step does not pass `-t` or `--target`. The bundle's `databricks.yml` defines a `dev` target with `default: true` and also defines a `prod` target. The team wants this particular workflow to deploy to `prod` without editing the command line.\n\nWhat should they add to the step?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Set the environment variable `DATABRICKS_BUNDLE_TARGET: prod` on the step",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Set the environment variable `DATABRICKS_HOST` to the production workspace URL; the CLI then picks the target whose host matches",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Add `working-directory: prod` so the CLI reads the `prod` target",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Nothing can be added. A target other than the default can only be chosen with the `-t` flag",
+          "correct": false
+        }
+      ],
+      "explanation": "The Databricks GitHub Actions documentation says the Databricks CLI uses the `DATABRICKS_BUNDLE_TARGET` environment variable as the bundle target when `-t` is not passed. Its example workflows set this variable to `dev` or `prod` on a plain `databricks bundle deploy` step. Setting `DATABRICKS_HOST` changes the workspace used for authentication, but it does not choose a target. `working-directory` sets where the bundle configuration is found, not which target is used. Option d is wrong because the environment variable is a documented alternative to `-t`.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/dev-tools/ci-cd/github",
+        "https://docs.databricks.com/aws/en/dev-tools/cli/bundle-commands"
+      ],
+      "section": "Implementing CI/CD",
+      "verification": {
+        "status": "confirmed",
+        "note": "The GitHub Actions page says DATABRICKS_BUNDLE_TARGET is the environment variable the CLI uses as the bundle target when you don't pass -t, and its example steps set it to dev or prod on a plain 'databricks bundle deploy'.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q30"
+    },
+    {
+      "type": "single",
+      "objective": "5.4",
+      "prompt": "A CI/CD pipeline deploys a Declarative Automation Bundle to production with the Databricks CLI. The bundle contains a long-running Lakeflow Job and a Lakeflow Declarative Pipeline. The team wants the deployment to stop with an error, instead of changing resources, whenever a run of a job or pipeline in the deployment is still in progress.\n\nWhich command should the pipeline use?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "`databricks bundle deploy -t prod --fail-on-active-runs`",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "`databricks bundle deploy -t prod --force`",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "`databricks bundle deploy -t prod --force-lock`",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "`databricks bundle deploy -t prod --auto-approve`",
+          "correct": false
+        }
+      ],
+      "explanation": "The `--fail-on-active-runs` option of `databricks bundle deploy` makes the deployment fail if any jobs or pipelines in the deployment are running. The other options do something different. `--force` overrides validations that block a deployment, such as the Git branch check. `--force-lock` forces the CLI to take the deployment lock, which is meant for clearing a stale lock. `--auto-approve` skips interactive approvals. None of these checks for active runs.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/dev-tools/cli/bundle-commands"
+      ],
+      "section": "Implementing CI/CD",
+      "verification": {
+        "status": "confirmed",
+        "note": "The bundle-commands page lists --fail-on-active-runs as 'Fail if there are running jobs or pipelines in the deployment', while --force overrides validations, --force-lock forces the deployment lock, and --auto-approve skips interactive approvals.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q31"
+    },
+    {
+      "type": "single",
+      "objective": "5.1",
+      "prompt": "A data engineer works in a Databricks Git folder. Before switching tasks, they want to run `git stash`, and later run `git rebase -i main` to squash several local commits before pushing. These operations are not in the Git dialog. The workspace is eligible for Git CLI access, which is in Public Preview.\n\nHow can the engineer run these commands?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Open the web terminal, change to the Git folder's path under `/Workspace`, and run the standard Git commands in a Git folder that has Git CLI access",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Run the commands only from classic compute with any Databricks Runtime version, because serverless compute does not support Git commands",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Choose Stash or Interactive rebase from the kebab menu in the Git dialog",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Use the Repos API, because Git folders support only clone, commit, push, and pull",
+          "correct": false
+        }
+      ],
+      "explanation": "Git folders with Git CLI access let you run any standard Git command, including `git stash` and `git rebase -i`, from a notebook, the web terminal, or Genie Code. The docs show changing to the Git folder's path under `/Workspace` in the web terminal and running these commands. Option b is wrong because serverless compute (environment version 5 or above) is supported, and classic compute needs Databricks Runtime 17.0 or above, not any version. Option c is wrong because the kebab menu in the Git dialog offers operations such as hard reset, merge, and rebase, but not stash or interactive rebase. Option d is wrong because Git folders also support branching, merging, rebasing, and conflict resolution, and the Repos API is not how you run arbitrary Git commands.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/repos/git-operations-with-repos"
+      ],
+      "section": "Implementing CI/CD",
+      "verification": {
+        "status": "confirmed",
+        "note": "The Git folders page says Git folders with Git CLI access can run any Git command, including git stash and git rebase -i, from the web terminal after you cd into the folder under /Workspace; serverless (environment version 5+) or DBR 17.0+ is required, and the kebab menu offers only hard reset, merge, and rebase.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q32"
+    },
+    {
+      "type": "single",
+      "objective": "5.2",
+      "prompt": "Several data engineers deploy the same Declarative Automation Bundle to a shared development workspace. A Lakeflow Declarative Pipeline in the bundle writes to `catalog: ${var.catalog}` and `schema: ${var.schema}`. In the `prod` target, `schema` is set to `prod`. In development, each engineer's tables must go to their own schema, and the engineers must not have to edit the YAML or pass extra arguments.\n\nHow should the `dev` target set the `schema` variable?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "`variables: { schema: ${workspace.current_user.short_name} }` in the `dev` target",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "`variables: { schema: ${bundle.target} }` in the `dev` target",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "`variables: { schema: ${resources.pipelines.sample_pipeline.id} }` in the `dev` target",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Leave `schema` undefined in `dev`, because development mode automatically creates a schema for each user",
+          "correct": false
+        }
+      ],
+      "explanation": "The documented example bundle sets `schema: ${workspace.current_user.short_name}` in the `dev` target variables and `schema: prod` in the `prod` target. When an engineer deploys, the value resolves to their own short user name, so each engineer gets a separate schema from the same codebase. Option b is wrong because `${bundle.target}` resolves to `dev` for everyone, so all engineers would share one schema. Option c is wrong because a pipeline ID is not a per-user value and is not a sensible schema name. Option d is wrong because development mode adds a name prefix and tags to resources, but it does not create a schema for each user.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/dev-tools/ci-cd/github",
+        "https://docs.databricks.com/aws/en/dev-tools/bundles/settings"
+      ],
+      "section": "Implementing CI/CD",
+      "verification": {
+        "status": "confirmed",
+        "note": "The GitHub Actions example bundle sets schema: ${workspace.current_user.short_name} in the dev target's variables and schema: prod in the prod target.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q33"
+    },
+    {
+      "type": "single",
+      "objective": "5.3",
+      "prompt": "Two teams each keep a separate Declarative Automation Bundle in a separate repository. Both bundles are named `etl` in `bundle.name`, and both define a target named `prod`. Neither bundle overrides `workspace.root_path`. The same service principal deploys both bundles to the same production workspace with `databricks bundle deploy -t prod`. Later, each team finds that its deployments are changing or removing the other team's jobs.\n\nWhat is the most likely cause?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Both deployments resolve to the same default `root_path` (`~/.bundle/${bundle.name}/${bundle.target}`), so they share one bundle identity and deployment state",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "The CLI matches deployed resources to bundle configuration by job name, and the two bundles define jobs with the same names",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Production mode requires that only one bundle be deployed to a workspace",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The service principal does not have CAN MANAGE permission on the jobs",
+          "correct": false
+        }
+      ],
+      "explanation": "A bundle's unique identity is determined by `root_path`, which defaults to `~/.bundle/${bundle.name}/${bundle.target}`. By default, the identity is made up of the deployer, the bundle name, and the target name. If these are the same for different bundles, their deployments interfere with each other because they share one tracked state. The fix is to give the bundles different names or to set a different `root_path`. Option b is wrong because deployments track resources by their IDs, not by their names. Option c is wrong because no such production-mode rule exists. Option d is wrong because a permissions problem would cause errors, not one bundle changing the other bundle's resources.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/dev-tools/cli/bundle-commands"
+      ],
+      "section": "Implementing CI/CD",
+      "verification": {
+        "status": "confirmed",
+        "note": "The bundle-commands page says root_path (default ~/.bundle/${bundle.name}/${bundle.target}) determines a bundle's identity, so identical deployer, name, and target make deployments interfere, and resources are tracked by ID, not by name.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q34"
+    },
+    {
+      "type": "single",
+      "objective": "6.3",
+      "prompt": "A batch job runs an INNER join between two large tables on classic compute. AQE uses the default settings. In the Spark UI, the join stage's Summary Metrics show a Max task duration far above the 75th percentile. The shuffle read sizes show a median partition of about 30 MB, and the largest partition is about 200 MB. In the SQL plan, the SortMergeJoin node does not have isSkew set to true.\n\nWhat is the most likely reason that AQE did not split the large partition?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "The partition is more than 5 times the median, but it is smaller than the default 256MB skewedPartitionThresholdInBytes. AQE treats a partition as skewed only when both conditions are true.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "AQE handles skew only in broadcast hash joins, and this join is a sort merge join.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "AQE cannot handle skew on either side of an INNER join. It handles skew only in LEFT OUTER and RIGHT OUTER joins.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The default skewedPartitionFactor is 10, so the partition would have to be larger than 300 MB before AQE treated it as skewed.",
+          "correct": false
+        }
+      ],
+      "explanation": "AQE treats a partition as skewed only when it is larger than skewedPartitionFactor (default 5) times the median partition size AND larger than skewedPartitionThresholdInBytes (default 256MB). Here the 200 MB partition passes the first test (about 6.7 times the median) but fails the second, so AQE does not split it. The other choices are wrong. AQE never optimizes skew in broadcast joins; it handles skew only in shuffle-based joins (sort merge and shuffle hash). INNER joins support skew handling on both sides. The default skewedPartitionFactor is 5, not 10.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/optimizations/aqe"
+      ],
+      "section": "Troubleshooting, Monitoring, and Optimization",
+      "verification": {
+        "status": "confirmed",
+        "note": "The AQE page says a partition counts as skewed only if it is larger than skewedPartitionFactor (default 5) times the median AND larger than skewedPartitionThresholdInBytes (default 256MB); 200 MB is about 6.7x the median but under 256MB, skew handling applies only to sort merge and shuffle hash joins, and INNER joins are optimized on both sides.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q35"
+    },
+    {
+      "type": "multiple",
+      "objective": "6.4",
+      "prompt": "A team owns sales.inventory, a Unity Catalog managed Delta table. A nightly job on a classic job cluster runs OPTIMIZE sales.inventory ZORDER BY (sku). Predictive optimization is enabled for the account. The team wants to remove the nightly job and let predictive optimization handle maintenance. Finance also wants to know where the maintenance cost will show up.\n\nWhich TWO statements are correct? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "When predictive optimization runs OPTIMIZE, it does not run ZORDER and ignores Z-ordered files. To get automatic layout maintenance, the team should move the table to liquid clustering.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Predictive optimization runs its operations on serverless compute for jobs, and the account is billed under a serverless jobs SKU.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Predictive optimization reuses the table's existing ZORDER BY columns and keeps reapplying Z-ordering on each OPTIMIZE run.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Predictive optimization runs on the classic job cluster that last wrote to the table, so the cost is included in that job's compute bill.",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "Predictive optimization automatically converts Z-ordered tables to liquid clustering the first time it evaluates them.",
+          "correct": false
+        }
+      ],
+      "explanation": "The docs say that OPTIMIZE run by predictive optimization does not run ZORDER, and that predictive optimization ignores Z-ordered files. Databricks recommends liquid clustering instead of ZORDER, and predictive optimization then triggers incremental clustering on its own. Predictive optimization runs ANALYZE, OPTIMIZE, VACUUM, and REFRESH INDEX on serverless compute for jobs, billed under a serverless jobs SKU. The other choices are wrong: Z-ordering is not reapplied, the work does not run on the user's classic clusters, and no automatic conversion from Z-order to liquid clustering is described. The team must enable clustering itself, for example with ALTER TABLE ... CLUSTER BY.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/optimizations/predictive-optimization",
+        "https://docs.databricks.com/aws/en/tables/operations/optimize"
+      ],
+      "section": "Troubleshooting, Monitoring, and Optimization",
+      "verification": {
+        "status": "confirmed",
+        "note": "The predictive optimization page says OPTIMIZE run by predictive optimization does not run ZORDER and ignores Z-ordered files, that it triggers incremental clustering for liquid-clustered tables, and that it runs on serverless compute for jobs billed under a serverless jobs SKU; no automatic conversion to liquid clustering is described.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q36"
+    },
+    {
+      "type": "single",
+      "objective": "6.5",
+      "prompt": "A team upgrades a Unity Catalog cluster with standard access mode from Databricks Runtime 13.3 LTS to 15.4 LTS. The cluster has a compute-scoped Python wheel library that is stored in the DBFS root. After the upgrade, the library no longer installs, and notebooks fail with ModuleNotFoundError when they import the package.\n\nWhat is the recommended fix?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Upload the wheel to a Unity Catalog volume and install it from there. Grant users READ VOLUME on the volume, plus USE CATALOG and USE SCHEMA on its parent catalog and schema.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Switch the cluster to No isolation shared access mode so that it can keep installing libraries from the DBFS root.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Downgrade the cluster to Databricks Runtime 14.3 LTS, because standard access mode supports DBFS libraries up to that version.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Re-upload the wheel as a legacy workspace library and attach it to the cluster.",
+          "correct": false
+        }
+      ],
+      "explanation": "Storing library files in the DBFS root is deprecated and disabled by default in Databricks Runtime 15.1 and above. Standard access mode does not support installing Python libraries from DBFS at all. For Databricks Runtime 13.3 LTS and above with Unity Catalog, Databricks recommends installing libraries from Unity Catalog volumes on standard access mode compute, with READ VOLUME, USE CATALOG, and USE SCHEMA granted. The other choices are wrong. No isolation shared is a legacy mode that is not recommended, and it also supports DBFS only on 14.3 and below. Downgrading would not help, because standard access mode never supports DBFS libraries. Workspace libraries are deprecated and should not be used.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/libraries/"
+      ],
+      "section": "Troubleshooting, Monitoring, and Optimization",
+      "verification": {
+        "status": "confirmed",
+        "note": "The libraries page says storing libraries in the DBFS root is disabled by default in DBR 15.1+, that standard access mode does not support DBFS libraries, and recommends installing from Unity Catalog volumes with READ VOLUME, USE CATALOG and USE SCHEMA; workspace libraries are deprecated (note: the setup claiming DBFS worked on 13.3 standard mode conflicts with the support table).",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q37"
+    },
+    {
+      "type": "single",
+      "objective": "6.5",
+      "prompt": "A data engineer builds an internal Python wheel, etl_utils, and installs it as a compute-scoped library from a Unity Catalog volume on a Databricks Runtime 15.4 LTS cluster. The wheel's install_requires includes:\n\nhelpers @ file:///Volumes/main/libs/wheels/helpers.whl\n\nThe library fails to install on the cluster. The engineer has READ VOLUME on the volume.\n\nWhat should the engineer do so the library installs correctly?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Publish the helpers dependency to a package repository, and declare it in install_requires by package name instead of by file path.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Move helpers.whl to the DBFS root and change the install_requires path to point there.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Move both wheels into workspace files, because compute-scoped wheel dependencies can only point to other files in workspace files.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Install etl_utils as a notebook-scoped JAR library so that its dependencies resolve on each session.",
+          "correct": false
+        }
+      ],
+      "explanation": "The docs say that when you install a Python wheel as a compute-scoped library, its dependencies cannot point to other files in workspace files or volumes, and a file:///Volumes/... dependency makes the install fail. The fix is to publish the dependency to a package repository and declare it by package name. The other choices are wrong. DBFS-root libraries are deprecated and disabled by default on Databricks Runtime 15.1 and above. Workspace files are named as an unsupported dependency location, just like volumes. JARs cannot be installed at the notebook level, and this is a Python wheel anyway.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/libraries/"
+      ],
+      "section": "Troubleshooting, Monitoring, and Optimization",
+      "verification": {
+        "status": "confirmed",
+        "note": "The libraries page says a compute-scoped wheel's dependencies can't point to other files in workspace files or volumes (e.g., file:///Volumes/...), and that you should publish the dependency to a package repository and declare it by package name.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q38"
+    },
+    {
+      "type": "single",
+      "objective": "7.4",
+      "prompt": "The governance team attached an ABAC column mask policy to the catalog prod. It masks columns tagged pii for the analysts group. A data engineer owns the table prod.sales.customers and wants analysts to see the unmasked email column in that table only. What happens if the engineer tries to remove the masking from the table?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "The engineer can run ALTER TABLE prod.sales.customers ALTER COLUMN email DROP MASK to remove the ABAC mask from that table.",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "The engineer cannot remove, modify, or bypass the policy. It lives on the catalog, so only someone who can manage policies on prod can change it.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "The engineer can run DROP POLICY on the table, because owning a table lets you drop any policy that applies to it.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The engineer can set a table property that excludes the table from inherited catalog-level policies.",
+          "correct": false
+        }
+      ],
+      "explanation": "The ABAC policy is attached to the catalog. Unity Catalog evaluates it before the query reaches the runtime. Once a policy is set at a higher level, table owners cannot override, modify, or remove it, and higher-level admins can enforce organization-wide rules this way. ALTER TABLE ... DROP MASK only removes a table-level column mask, not an ABAC policy. Owning a table does not let you drop a policy attached to the parent catalog, because changing a policy requires MANAGE or ownership on the object the policy is attached to. No table property lets a table opt out of catalog-level policies.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/abac-vs-rls-cm",
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/policies"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "The ABAC vs table-level page says a catalog-level policy can't be removed, modified or bypassed by table owners. The policies page says changing a policy requires MANAGE or ownership on the object the policy is attached to.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q39"
+    },
+    {
+      "type": "single",
+      "objective": "7.4",
+      "prompt": "A governance engineer creates this policy:\n\nCREATE POLICY mask_pii_high\nON SCHEMA prod.finance\nCOLUMN MASK gov.funcs.redact\nTO `account users` EXCEPT `finance_admins`\nFOR TABLES\nWHEN has_tag_value('sensitivity', 'high')\nMATCH COLUMNS has_tag('pii') AS pii_col\nON COLUMN pii_col;\n\nThe schema itself has no tags. In prod.finance, table invoices is tagged sensitivity:high and table budgets is tagged sensitivity:low. Both tables have a column tagged pii. Next month, a new table payroll is created in prod.finance, tagged sensitivity:high, and given a column tagged pii. For a member of account users who is not in finance_admins, which tables have their pii columns masked?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Only invoices, because the policy covers only tables that existed when it was created.",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "invoices and payroll",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "invoices, budgets, and payroll, because MATCH COLUMNS alone decides which tables are in scope.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "None, because a column mask policy must be attached directly to each table with ON TABLE.",
+          "correct": false
+        }
+      ],
+      "explanation": "The WHEN clause is the table condition. Within the schema scope, the policy applies only to tables whose tags satisfy has_tag_value('sensitivity', 'high'), so invoices and payroll match and budgets does not. Policies are evaluated dynamically, so new tables are covered automatically once they are tagged; the policy is not frozen to the tables that existed when it was created. MATCH COLUMNS chooses columns only inside tables that already pass the WHEN condition. Column mask policies can be attached at the catalog, schema, or table level, so a schema-level policy is valid.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/policies",
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/core-concepts"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "The WHEN clause decides which tables in scope get the policy, based on their tags. Policies can attach at catalog, schema or table level, and new tagged tables are covered automatically, so invoices and payroll are masked but budgets is not.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q40"
+    },
+    {
+      "type": "single",
+      "objective": "7.4",
+      "prompt": "An analyst sees masked values when querying prod.crm.accounts. Several ABAC policies are attached at the catalog, schema, and table levels across prod. A data engineer wants to find out which ABAC policies actually apply to this table for this analyst. Which command should the engineer use?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "SELECT * FROM prod.information_schema.column_masks",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "SHOW GRANTS ON TABLE prod.crm.accounts",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "SHOW EFFECTIVE POLICIES",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "text": "DESCRIBE HISTORY prod.crm.accounts",
+          "correct": false
+        }
+      ],
+      "explanation": "For ABAC, SHOW EFFECTIVE POLICIES shows which policies apply to a given table and user. DESCRIBE POLICY and SHOW POLICIES let you inspect the policy definitions. INFORMATION_SCHEMA.COLUMN_MASKS is the audit view for table-level column masks, not for tag-matched ABAC policies. SHOW GRANTS lists privileges, not filters or masks. DESCRIBE HISTORY shows the table's Delta transaction history.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/abac/abac-vs-rls-cm"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "The comparison table says SHOW EFFECTIVE POLICIES shows which policies apply to a given table and user. INFORMATION_SCHEMA.COLUMN_MASKS is the audit view for table-level masks, not ABAC policies.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q41"
+    },
+    {
+      "type": "multiple",
+      "objective": "7.1",
+      "prompt": "A data engineer drops two Unity Catalog tables: main.sales.orders_mgd, a managed table, and main.sales.orders_ext, an external table whose files are in an S3 path the engineer chose. Which TWO statements describe what happens? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "For orders_mgd, the underlying data files are permanently deleted after the recovery period, which is 7 days by default.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "For orders_ext, Unity Catalog removes the table metadata, and the data files stay in the S3 path.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "For orders_ext, Unity Catalog deletes the data files after the 7-day recovery period, the same as for managed tables.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "For orders_mgd, the data files are moved out of the customer's cloud account into Databricks-owned storage.",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "For both tables, the data files are deleted right away, because Unity Catalog governs both tables.",
+          "correct": false
+        }
+      ],
+      "explanation": "For managed tables, Unity Catalog controls the file lifecycle. When you drop a managed table, its data files are permanently deleted after the recovery period (7 days by default). For external tables, Unity Catalog controls governance only. Dropping an external table removes the metadata, and the files remain in place, so you must delete them yourself if needed. Managed table data always stays in your own cloud account and is never moved to Databricks. Unity Catalog governing a table does not mean it controls deletion of the table's files.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/managed-versus-external",
+        "https://docs.databricks.com/aws/en/tables/external"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "The managed-versus-external page says dropping a managed table permanently deletes its data files after the recovery period (7 days by default). Dropping an external table leaves the files in place, and data always stays in your own cloud account.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q42"
+    },
+    {
+      "type": "single",
+      "objective": "7.1",
+      "prompt": "A partner team uses a non-Databricks client to write directly to the storage path of the Unity Catalog external Delta table main.raw.events. Their write added a new column. Databricks users querying main.raw.events through Unity Catalog do not see the new column. What should the data engineer run to bring the schema in Unity Catalog up to date?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "ALTER TABLE main.raw.events SET MANAGED;",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "MSCK REPAIR TABLE main.raw.events SYNC METADATA;",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "DROP TABLE main.raw.events; and then recreate it with CREATE TABLE ... LOCATION, because Unity Catalog never reads schema changes from external tables.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "VACUUM main.raw.events;",
+          "correct": false
+        }
+      ],
+      "explanation": "If someone updates external table metadata with a non-Databricks client, or through path-based access from within Databricks, the metadata does not sync to Unity Catalog automatically. The documented fix is MSCK REPAIR TABLE <table-name> SYNC METADATA. Converting the table with SET MANAGED changes how its storage is managed and does not fix the metadata out of sync. Dropping and recreating the table is unnecessary and disruptive. VACUUM removes old data files and does not update the schema.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/tables/external"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "The external tables page says metadata changed by a non-Databricks client doesn't sync to Unity Catalog. The fix it gives is MSCK REPAIR TABLE <table-name> SYNC METADATA.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q43"
+    },
+    {
+      "type": "multiple",
+      "objective": "7.3",
+      "prompt": "The table prod.hr.employees has a row filter and a column mask. A data engineer must choose compute for a job that reads this table. Which TWO compute options can read the table? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "A SQL warehouse",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "A cluster in standard access mode on Databricks Runtime 13.3 LTS",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "A cluster in dedicated access mode on Databricks Runtime 14.3 LTS",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "A cluster on Databricks Runtime 11.3 LTS in any access mode",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "A cluster in dedicated access mode on Databricks Runtime 15.3",
+          "correct": false
+        }
+      ],
+      "explanation": "To read tables with row filters or column masks, you need one of these: a SQL warehouse, standard access mode on Databricks Runtime 12.2 LTS or above, or dedicated access mode on Databricks Runtime 15.4 LTS or above. That makes the SQL warehouse and standard mode on 13.3 LTS valid. Dedicated access mode on 15.3 or below, including 14.3 LTS, cannot read these tables. Runtimes below 12.2 LTS do not support row filters or column masks and fail securely, so no data is returned.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks/manually-apply",
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks/"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "The manually-apply page lists the compute that can read these tables: a SQL warehouse, standard access mode on DBR 12.2 LTS or above, or dedicated access mode on DBR 15.4 LTS or above. Dedicated mode on 15.3 or below can't read them, and runtimes below 12.2 LTS fail securely.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q44"
+    },
+    {
+      "type": "single",
+      "objective": "7.3",
+      "prompt": "The table sales has a row filter: ALTER TABLE sales SET ROW FILTER us_filter ON (region). A data engineer rebuilds the table with CREATE OR REPLACE TABLE sales (region STRING, id INT, amount DOUBLE). The statement has no WITH ROW FILTER clause. What happens to the row filter?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "The row filter is removed, so all users see every row until it is applied again.",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "The statement fails because a table with a row filter cannot be replaced.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "The row filter is retained, even though the statement did not define it again.",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "text": "The row filter is retained only if the new schema exactly matches the old one. Otherwise it is dropped.",
+          "correct": false
+        }
+      ],
+      "explanation": "When you run REPLACE TABLE, any existing row filter is retained regardless of schema changes, even if the filter is not defined again. This prevents accidental loss of data access policies. Column masks are also retained when the new table has columns with the same names. The filter is not silently dropped, and the replace does not fail. Retention does not depend on the schema staying identical. However, if a retained policy references a column that was removed or changed, later queries can fail until you update or drop the policy with ALTER TABLE.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks/manually-apply"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "The manually-apply page says that when you run REPLACE TABLE, any existing row filter is retained regardless of schema changes, even if it isn't defined again.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q45"
+    }
+  ]
+}

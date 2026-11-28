@@ -2,7 +2,7 @@
   "title": "Databricks Certified Data Engineer Associate (generated)",
   "exam": "data-engineer-associate",
   "source": "json",
-  "generatedAt": "2026-11-22T13:38:54+00:00",
+  "generatedAt": "2026-11-28T13:04:01+00:00",
   "guideVersion": "2026-08-06",
   "timeLimitMinutes": 90,
   "passingScore": 80,
@@ -40,194 +40,388 @@
     {
       "type": "single",
       "objective": "1.1",
-      "prompt": "A data engineer creates two Unity Catalog tables, sales.bronze.orders_managed (a managed table) and sales.bronze.orders_ext (an external table whose LOCATION points to an S3 path registered as an external location). Both tables use default settings. A colleague runs DROP TABLE on both by mistake.\n\nWhat happens to the underlying data files?",
+      "prompt": "A data engineering team is registering a set of tables in Unity Catalog. Another team's tools already manage the underlying data files at a cloud storage path the team controls, and the files must stay at that path with their lifecycle handled outside Databricks. The team only wants Unity Catalog to provide access control, lineage, and auditing for these tables.\n\nWhich type of table should the team create?",
       "choices": [
         {
           "id": "a",
-          "text": "The managed table can be restored with UNDROP TABLE within the default 7-day recovery period, and its data files are purged after that. The external table's data files stay in S3 until someone deletes them directly.",
+          "text": "An external table, because Unity Catalog handles governance only and does not manage the lifecycle of the underlying files",
           "correct": true
         },
         {
           "id": "b",
-          "text": "Both tables' data files are deleted from cloud storage right away, because Unity Catalog manages the lifecycle of every table it governs.",
+          "text": "A managed table, because Unity Catalog can govern a table only when it also manages the table's file storage",
           "correct": false
         },
         {
           "id": "c",
-          "text": "Neither table's data files are deleted. DROP TABLE only removes metadata in Unity Catalog, whatever the table type.",
+          "text": "A managed table, because managed tables leave the underlying file lifecycle to external tools",
           "correct": false
         },
         {
           "id": "d",
-          "text": "The external table's data files are deleted right away, while the managed table's files stay in the schema's storage location until VACUUM runs.",
+          "text": "A global temporary view on top of the storage path, because views are the only Unity Catalog objects that can point to external files",
           "correct": false
         }
       ],
-      "explanation": "Data files for managed tables are stored in the storage location of the schema or catalog that contains them, and Unity Catalog manages their lifecycle. By default, a dropped managed table can be recovered with UNDROP TABLE for 7 days. After that, an asynchronous purge deletes the files from your cloud tenant. When you drop an external table, Unity Catalog removes only the metadata and does not delete the data in cloud storage, so you have to delete those files yourself. (b) is wrong because Unity Catalog does not manage the data lifecycle of external tables. (c) is wrong because managed table data is purged once the recovery period ends. (d) has the two behaviors backwards, and VACUUM is not what deletes the files of a dropped table.",
+      "explanation": "The Unity Catalog docs say tables and volumes can be managed, where Unity Catalog handles both governance and the lifecycle of the underlying file storage, or external, where Unity Catalog handles governance only. The files here must stay where they are and be managed by other tools, so an external table is the right choice. Option b is wrong because external tables are still fully governed. Option c gets managed tables backwards: with a managed table, Unity Catalog controls the file lifecycle. Option d is wrong because a temporary view is not a governed, persistent table, and views are not the only way to reference external data.",
       "sources": [
-        "https://docs.databricks.com/aws/en/tables/managed",
-        "https://docs.databricks.com/aws/en/tables/external"
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/"
       ],
       "section": "Databricks Intelligence Platform",
       "verification": {
         "status": "confirmed",
-        "note": "The managed-tables page says a dropped managed table can be restored with UNDROP for 7 days by default, after which an asynchronous purge deletes its files; the external-tables page says dropping an external table removes only metadata and the files must be deleted directly.",
-        "checkedAt": "2026-11-22"
+        "note": "The Unity Catalog page says tables can be managed (Unity Catalog handles governance and the file storage lifecycle) or external (Unity Catalog handles governance only), which supports (a) and rules out (b) and (c); (d) is wrong because external tables and volumes also reference external storage.",
+        "checkedAt": "2026-11-28"
       },
       "id": "q1"
     },
     {
       "type": "multiple",
       "objective": "1.1",
-      "prompt": "A security architect is reviewing a Databricks workspace on AWS that uses both classic compute (all-purpose and job clusters) and serverless compute. The architect asks where the different parts of the platform run.\n\nWhich TWO statements are correct? (Select TWO)",
+      "prompt": "A data engineering team keeps two copies of its clickstream data: one Parquet copy that batch reports read, and a second copy for its Structured Streaming jobs. An architect proposes storing the data once as a Delta Lake table on Databricks.\n\nWhich TWO statements about Delta Lake support this proposal? (Select TWO)",
       "choices": [
         {
           "id": "a",
-          "text": "The control plane, which includes the backend services and the web application, runs in the Databricks account, not in the customer's AWS account.",
+          "text": "Delta Lake was built to work closely with Structured Streaming, so a single copy of the data can serve both batch and streaming operations.",
           "correct": true
         },
         {
           "id": "b",
-          "text": "Classic compute resources run in the customer's AWS account, while serverless compute resources run in a compute layer within the Databricks account.",
+          "text": "Delta Lake extends Parquet data files with a file-based transaction log that provides ACID transactions and scalable metadata handling.",
           "correct": true
         },
         {
           "id": "c",
-          "text": "Serverless compute resources run in the customer's AWS account, in the same VPC as classic clusters.",
+          "text": "Delta Lake replaces Parquet with a proprietary file format, and only Databricks can read its transaction log.",
           "correct": false
         },
         {
           "id": "d",
-          "text": "The control plane runs in the customer's AWS account, so that customer data never leaves the customer's cloud account.",
+          "text": "Tables on Databricks are stored as plain Parquet unless the engineer adds USING DELTA to every CREATE TABLE statement.",
           "correct": false
         },
         {
           "id": "e",
-          "text": "Both classic and serverless compute run inside the control plane, which is why both are managed by Databricks.",
+          "text": "To keep streaming reads consistent, Delta Lake requires a separate streaming copy of each table.",
           "correct": false
         }
       ],
-      "explanation": "The Databricks architecture is split into a control plane and a compute plane. The control plane holds the Databricks-managed backend services, including the web application, and it is located in the Databricks account, not in your cloud account (a). The compute plane is where data is processed. In the classic compute plane, compute runs in your AWS account inside the workspace's network. In the serverless compute plane, compute runs in a compute layer within your Databricks account, in the same region as the workspace (b). (c) is wrong because serverless compute does not run in the customer's account. (d) is wrong because the control plane is in the Databricks account. (e) is wrong because compute runs in the compute plane, which is separate from the control plane.",
+      "explanation": "The Delta Lake docs say Delta Lake extends Parquet data files with a file-based transaction log for ACID transactions and scalable metadata handling. They also say it was developed for tight integration with Structured Streaming, so one copy of the data can serve both batch and streaming. Option c is wrong because Delta Lake is open source, and its transaction log follows an open protocol that any system can read. Option d is wrong because Delta Lake is the default format for all tables on Databricks. Option e contradicts the single-copy design.",
       "sources": [
-        "https://docs.databricks.com/aws/en/getting-started/high-level-architecture"
+        "https://docs.databricks.com/aws/en/delta/"
       ],
       "section": "Databricks Intelligence Platform",
       "verification": {
         "status": "confirmed",
-        "note": "The architecture page says the control plane is in the Databricks account, classic compute runs in the customer's AWS account, and serverless compute runs in a compute layer within the Databricks account.",
-        "checkedAt": "2026-11-22"
+        "note": "The Delta Lake page says Delta Lake extends Parquet with a file-based transaction log for ACID transactions and was built to integrate tightly with Structured Streaming so one copy serves batch and streaming; it is open source with an open log protocol and is the default format, so (c), (d) and (e) are wrong.",
+        "checkedAt": "2026-11-28"
       },
       "id": "q2"
     },
     {
       "type": "single",
       "objective": "1.2",
-      "prompt": "A data engineering team needs a SQL warehouse for interactive BI queries on large Delta tables. Their workspace is in an AWS region where serverless SQL warehouses are not available. They want the best query performance they can get, including Predictive IO.\n\nWhich SQL warehouse type should they choose, and what trade-off should they expect?",
+      "prompt": "A company wants to give its analysts a SQL warehouse for BI queries. The serverless SQL warehouse type is available in the workspace's region. However, the warehouse must connect to databases inside the company's custom-defined cloud network and to its on-premises network for query federation. The team also wants Photon and Predictive IO.\n\nWhich SQL warehouse type should the team choose?",
       "choices": [
         {
           "id": "a",
-          "text": "A pro SQL warehouse. It supports Photon and Predictive IO and runs in the customer's AWS account, but it starts in about 4 minutes and does not support Intelligent Workload Management.",
+          "text": "Pro SQL warehouse, because its compute runs in the company's AWS account, it supports custom networking to cloud and on-premises databases, and it supports Photon and Predictive IO",
           "correct": true
         },
         {
           "id": "b",
-          "text": "A classic SQL warehouse. It supports Photon, Predictive IO and Intelligent Workload Management, with a startup time of only a few seconds.",
+          "text": "Serverless SQL warehouse, because it is the only type that supports Predictive IO and connects directly to the company's own network",
           "correct": false
         },
         {
           "id": "c",
-          "text": "A pro SQL warehouse. It runs in the Databricks account and starts in 2 to 6 seconds, so it behaves the same as serverless.",
+          "text": "Classic SQL warehouse, because it is the only type whose compute runs in the customer's AWS account",
           "correct": false
         },
         {
           "id": "d",
-          "text": "A classic SQL warehouse. It is the only non-serverless type that supports Predictive IO, but it lacks Photon.",
+          "text": "Lakehouse Real-Time SQL warehouse, because it is designed for federation with on-premises databases",
           "correct": false
         }
       ],
-      "explanation": "Pro SQL warehouses support Photon and Predictive IO but not Intelligent Workload Management. Their compute runs in your AWS account, they take about 4 minutes to start, and they scale more slowly than serverless. Pro is the recommended choice when serverless is not available in a region. (b) is wrong because classic warehouses support only Photon (no Predictive IO or Intelligent Workload Management), and they also take about 4 minutes to start. (c) is wrong because pro compute runs in the customer's account, and the 2 to 6 second startup applies only to serverless. (d) is wrong because classic warehouses support Photon but not Predictive IO.",
+      "explanation": "The docs recommend a pro SQL warehouse when you have custom-defined networking and want to connect to databases in your cloud network or on premises, for example for federation or a hybrid architecture. A pro warehouse's compute layer runs in the customer's AWS account, and it supports Photon and Predictive IO. Option b is wrong because pro warehouses also support Predictive IO, and serverless compute runs in the Databricks account, not the customer's network. Option c is wrong because classic compute is not the only type in the customer's account (pro is too), and classic does not support Predictive IO. Option d is wrong because Lakehouse Real-Time is a Beta serverless type for sub-second, high-concurrency reads, not a type meant for federation.",
       "sources": [
         "https://docs.databricks.com/aws/en/compute/sql-warehouse/warehouse-types"
       ],
       "section": "Databricks Intelligence Platform",
       "verification": {
         "status": "confirmed",
-        "note": "The warehouse-types page says pro supports Photon and Predictive IO but not Intelligent Workload Management, runs in the customer's AWS account, starts in about 4 minutes, and is the choice when serverless isn't available in a region; classic supports Photon only.",
-        "checkedAt": "2026-11-22"
+        "note": "The warehouse-types page recommends pro warehouses for custom-defined networking and connecting to cloud or on-premises databases for federation, says pro supports Photon and Predictive IO with compute in the customer's AWS account, notes classic compute also runs in the customer account, and describes Lakehouse Real-Time as a serverless type for sub-second reads.",
+        "checkedAt": "2026-11-28"
       },
       "id": "q3"
     },
     {
       "type": "single",
-      "objective": "2.2",
-      "prompt": "A data engineer runs a scheduled COPY INTO statement that loads Parquet files from an ADLS external location into the Unity Catalog table main.finance.ledger. After a bad transformation, the engineer deletes all rows from the table and wants to load every file in the source path again, including files that earlier runs already loaded. Running the same COPY INTO statement again loads no rows.\n\nWhat should the engineer change so that the files are loaded again?",
+      "objective": "2.3",
+      "prompt": "A data engineer runs an Auto Loader stream that loads JSON files into a Unity Catalog table. No schema is provided, cloudFiles.schemaLocation is set, and cloudFiles.schemaEvolutionMode is not set. A new field, coupon_code, starts to appear in the source files, and the stream stops with an UnknownFieldException.\n\nWhat has happened, and what should the engineer do?",
       "choices": [
         {
           "id": "a",
-          "text": "Add COPY_OPTIONS ('force' = 'true') to the COPY INTO statement",
+          "text": "Before stopping, Auto Loader added coupon_code to the end of the schema in the schema location. Restarting the stream resumes processing with the updated schema, so the engineer should run the stream in Lakeflow Jobs and configure it to restart automatically.",
           "correct": true
         },
         {
           "id": "b",
-          "text": "Add COPY_OPTIONS ('mergeSchema' = 'true') to the COPY INTO statement",
+          "text": "Auto Loader did not record the new column. The engineer must edit the files in the _schemas directory by hand to add coupon_code, then restart the stream.",
           "correct": false
         },
         {
           "id": "c",
-          "text": "Add the VALIDATE ALL clause to the COPY INTO statement",
+          "text": "The schema location is now corrupt. The engineer must delete the checkpoint and schema location and reprocess all files from the beginning.",
           "correct": false
         },
         {
           "id": "d",
-          "text": "Run OPTIMIZE on the table before running COPY INTO again",
+          "text": "The engineer should set cloudFiles.schemaEvolutionMode to failOnNewColumns so that Auto Loader adds new columns automatically without stopping the stream.",
           "correct": false
         }
       ],
-      "explanation": "COPY INTO is idempotent: it skips files in the source location that it has already loaded. Setting the copy option 'force' = 'true' turns idempotency off, so files are loaded whether or not they were loaded before. mergeSchema only lets the table schema evolve to match the incoming data. VALIDATE checks the data but does not write it to the table. OPTIMIZE compacts data files and does nothing to COPY INTO's record of loaded files.",
+      "explanation": "With no schema provided, addNewColumns is the default mode. When Auto Loader finds a new column, it infers the schema on the latest micro-batch and merges the new columns to the end of the schema in the schema location. Only then does the stream fail with UnknownFieldException. A restart continues with the updated schema, and Databricks recommends running these streams in Lakeflow Jobs so they restart automatically. You don't need to edit the schema by hand, and you don't need to delete the checkpoint. failOnNewColumns does the opposite of what option d says: it never updates the schema, and the stream stays failed until someone changes the schema or removes the file.",
       "sources": [
-        "https://docs.databricks.com/aws/en/sql/language-manual/delta-copy-into",
-        "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/copy-into/"
+        "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema"
       ],
       "section": "Data Ingestion and Loading",
       "verification": {
         "status": "confirmed",
-        "note": "The COPY INTO reference says setting force to true turns idempotency off so files load even if they were loaded before; mergeSchema only lets the schema evolve and VALIDATE checks data without writing it.",
-        "checkedAt": "2026-11-22"
+        "note": "The doc says that before the UnknownFieldException, Auto Loader merges the new columns to the end of the schema in the schema location, a restart resumes with the updated schema, and Lakeflow Jobs is recommended for automatic restarts; it also says failOnNewColumns does not update the schema.",
+        "checkedAt": "2026-11-28"
       },
       "id": "q4"
     },
     {
-      "type": "multiple",
-      "objective": "2.2",
-      "prompt": "A data engineer wants COPY INTO to infer the schema of a new Unity Catalog table from JSON files in S3, instead of writing the column list by hand. The engineer runs:\n\nCREATE TABLE IF NOT EXISTS main.raw.events;\n\nCOPY INTO main.raw.events\nFROM 's3://landing/events/'\nFILEFORMAT = JSON\nFORMAT_OPTIONS ('mergeSchema' = 'true', 'multiLine' = 'true')\nCOPY_OPTIONS ('mergeSchema' = 'true');\n\nWhich TWO statements are correct? (Select TWO)",
+      "type": "single",
+      "objective": "2.3",
+      "prompt": "A data engineer builds an Auto Loader stream into a Unity Catalog table. The engineer passes a full schema with .schema(\"id BIGINT, amount DECIMAL(10,2), ts TIMESTAMP\") and also sets cloudFiles.schemaEvolutionMode to addNewColumns. The configuration is rejected. The requirements are:\n- id, amount and ts must keep the declared types\n- any new columns that appear later must be added to the table schema automatically\n\nWhich configuration meets these requirements?",
       "choices": [
         {
           "id": "a",
-          "text": "The table's schema is inferred during COPY INTO because mergeSchema is set to true in COPY_OPTIONS",
+          "text": "Remove .schema(...), set cloudFiles.schemaLocation, and declare the three columns in cloudFiles.schemaHints, keeping the addNewColumns evolution mode.",
           "correct": true
         },
         {
           "id": "b",
-          "text": "Until COPY INTO inserts data, the empty placeholder table cannot be used with INSERT INTO or MERGE INTO",
-          "correct": true
+          "text": "Keep .schema(...) and change cloudFiles.schemaEvolutionMode to rescue, which adds new columns to the schema without failing the stream.",
+          "correct": false
         },
         {
           "id": "c",
-          "text": "CREATE TABLE fails because Unity Catalog tables must declare at least one column",
+          "text": "Keep .schema(...) and remove the schemaEvolutionMode option. With a provided schema, the default mode adds new columns automatically.",
           "correct": false
         },
         {
           "id": "d",
-          "text": "Each run of the COPY INTO statement reloads every file in the path, so the job must remove processed files",
+          "text": "Keep .schema(...) and set cloudFiles.schemaEvolutionMode to none with rescuedDataColumn set, which evolves the schema with the rescued columns.",
+          "correct": false
+        }
+      ],
+      "explanation": "addNewColumns is not allowed when the stream's schema is provided, but it works when the schema is given as schema hints. Hints keep the declared types for the listed columns and still let schema inference and evolution add new columns. With a provided schema, the default mode is none, and none ignores new columns. rescue mode never evolves the schema; it only records new columns in the rescued data column. none with rescuedDataColumn also does not evolve the schema; it just saves the data.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The doc says addNewColumns is not allowed when a schema is provided but works if the schema is given as a schema hint; with a provided schema the default is none, and neither rescue nor none evolves the schema.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q5"
+    },
+    {
+      "type": "multiple",
+      "objective": "2.3",
+      "prompt": "A data engineer uses Auto Loader with an inferred schema to load JSON files into a Unity Catalog table, so the _rescued_data column is present. The reader uses mode DROPMALFORMED and sets badRecordsPath. Some files contain values whose data types don't match the schema. A few files contain truncated, malformed JSON records.\n\nWhich TWO statements are correct? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Records with data type mismatches are not dropped. The mismatched values are placed in the _rescued_data column.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Only the incomplete or malformed JSON records are stored in badRecordsPath.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Records with data type mismatches are treated as bad records and written to badRecordsPath.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The _rescued_data column holds only the raw rescued values and does not identify the file each record came from.",
           "correct": false
         },
         {
           "id": "e",
-          "text": "Analysts can query the placeholder table as soon as it is created, and it returns the inferred columns with zero rows",
+          "text": "DROPMALFORMED mode drops every record that has a type mismatch, even when a rescued data column is present.",
           "correct": false
         }
       ],
-      "explanation": "On Databricks Runtime 11.3 LTS and above, you can create an empty placeholder Delta table with no column definitions. COPY INTO then infers its schema when mergeSchema is set to true in COPY_OPTIONS. The placeholder table cannot be used outside COPY INTO: INSERT INTO and MERGE INTO are not supported on it. It becomes queryable only after COPY INTO inserts data. So the CREATE TABLE statement is valid, and the table is not queryable straight away. COPY INTO is idempotent and skips files it has already loaded, so processed files do not need to be removed.",
+      "explanation": "When rescuedDataColumn is used, type mismatches don't cause records to be dropped in DROPMALFORMED mode. The mismatched data goes to the rescued data column. Only corrupt records, such as incomplete or malformed JSON, are treated as bad, and only those are stored in badRecordsPath. That makes c and e wrong. The rescued data column is a JSON blob that contains the rescued columns and the record's source file path, so d is wrong.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The doc says that with rescuedDataColumn, type mismatches are not dropped in DROPMALFORMED mode, only incomplete or malformed JSON/CSV records go to badRecordsPath, and the rescued column includes the source file path.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q6"
+    },
+    {
+      "type": "single",
+      "objective": "2.4",
+      "prompt": "A data engineer sets up a Lakeflow Connect managed connector to ingest tables from Microsoft SQL Server into Unity Catalog streaming tables. The ingestion pipeline is scheduled to run once a day for about 20 minutes. The finance team sees that the workload is billed for classic compute around the clock.\n\nWhat explains this?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "The ingestion gateway runs continuously on classic compute so that it can capture changes before the source change logs are truncated. You pay for it even while the ingestion pipeline is idle.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "The ingestion pipeline runs on an always-on classic cluster between scheduled runs to keep the staging data fresh.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "The staging storage volume needs a classic cluster to stay attached so that its data is not purged.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The schedule is ignored for database connectors, so the ingestion pipeline always runs continuously on classic compute.",
+          "correct": false
+        }
+      ],
+      "explanation": "A database connector has an ingestion gateway that extracts snapshots, change logs and metadata. The gateway runs continuously on classic compute so it can capture changes before the source truncates its change logs. That is why you provision and pay for it even when the ingestion pipeline is idle. The ingestion pipeline runs on serverless compute and follows its schedule. Staging storage is a Unity Catalog volume that needs no cluster, and its data is purged automatically after 30 days.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/cdc-overview"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The CDC overview says the ingestion gateway runs continuously on classic compute to capture changes before logs are truncated, so you pay for it even when the serverless ingestion pipeline is idle.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q7"
+    },
+    {
+      "type": "single",
+      "objective": "2.4",
+      "prompt": "A data engineer creates a Lakeflow Connect managed Salesforce ingestion pipeline that writes to Unity Catalog streaming tables. The workspace's serverless network policy uses Restricted access. The pipeline fails because it cannot reach the Salesforce APIs.\n\nWhat should the engineer do?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Add the Salesforce API domains to the Allowed domains list of the serverless network policy.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Deploy an ingestion gateway inside a VPC that is peered with the Salesforce network.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Change the ingestion pipeline to run on a classic cluster that has public internet access.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Create a staging storage volume so that Salesforce can push data into the workspace.",
+          "correct": false
+        }
+      ],
+      "explanation": "SaaS connectors call the source's APIs from serverless compute. If the serverless network policy uses Restricted access, you must add the source's API domains to the policy's Allowed domains list. Ingestion gateways, VPC peering and staging storage belong to database connectors, not SaaS connectors. The SaaS ingestion pipeline runs on serverless compute, so moving it to classic compute is not an option.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/",
+        "https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/saas-overview"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The Lakeflow Connect page says SaaS connectors call source APIs from serverless compute, and under a Restricted network policy you add the source's API domains to the Allowed domains list; Salesforce is listed as a SaaS connector.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q8"
+    },
+    {
+      "type": "single",
+      "objective": "2.2",
+      "prompt": "A scheduled COPY INTO statement loads CSV files from an S3 external location into the Unity Catalog table main.finance.invoices. A vendor finds errors in three files that were loaded last week. The vendor overwrites them in place with corrected versions that keep the same file names. The next scheduled run does not load the corrected files.\n\nHow should the data engineer load the corrected files?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Run COPY INTO with FILES = ('<file1>', '<file2>', '<file3>') and COPY_OPTIONS ('force' = 'true'), after dealing with the rows already loaded from the old versions.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Wait for the next scheduled run. COPY INTO detects that the files' modification times changed and reloads them automatically.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Rerun COPY INTO with COPY_OPTIONS ('mergeSchema' = 'true') so that the changed files are recognized as new.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Rerun COPY INTO with VALIDATE ALL, which reloads files that changed since they were last loaded.",
+          "correct": false
+        }
+      ],
+      "explanation": "COPY INTO is idempotent. It skips files that were already loaded, even if they were modified afterward, so it will not reload them on its own. force = true turns off idempotency and loads files whether or not they were loaded before. Listing the files in FILES limits the reload to the three corrected files. Because force reloads rows, the rows from the old versions need to be handled to avoid duplicates. mergeSchema only lets the schema evolve. VALIDATE checks data without writing it to the table.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/sql/language-manual/delta-copy-into"
+      ],
+      "section": "Data Ingestion and Loading",
+      "verification": {
+        "status": "confirmed",
+        "note": "The COPY INTO reference says already-loaded files are skipped even if modified, force=true disables idempotency, FILES lists specific files, mergeSchema only evolves the schema, and VALIDATE checks data without writing it.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q9"
+    },
+    {
+      "type": "multiple",
+      "objective": "2.2",
+      "prompt": "On Databricks Runtime 15.4 LTS, a data engineer does not yet know the schema of JSON files arriving in a Unity Catalog volume. The engineer runs CREATE TABLE IF NOT EXISTS main.raw.bookings; with no column list, and plans to load the files with COPY INTO.\n\nWhich TWO statements are correct? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Setting 'mergeSchema' = 'true' in COPY_OPTIONS (along with FORMAT_OPTIONS ('mergeSchema' = 'true')) lets COPY INTO infer the table schema from the files during the load.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Until COPY INTO has inserted data, the empty table can't be written with INSERT INTO or MERGE INTO. After the load, the table becomes queryable.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "The CREATE TABLE statement fails because a Delta table must declare at least one column.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "COPY_OPTIONS ('force' = 'true') is required for COPY INTO to infer a schema into an empty table.",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "The schemaless table can be seeded with a few test rows using INSERT INTO before the first COPY INTO run.",
+          "correct": false
+        }
+      ],
+      "explanation": "In Databricks Runtime 11.3 LTS and above, you can create an empty placeholder Delta table, and COPY INTO infers its schema when mergeSchema is true in COPY_OPTIONS. The documented example also sets mergeSchema in FORMAT_OPTIONS. The empty table can only be used by COPY INTO. INSERT INTO and MERGE INTO aren't supported on it, and it becomes queryable once COPY INTO has inserted data. The CREATE statement is valid, so c is wrong. force only turns off idempotency and has nothing to do with schema inference, so d is wrong. e contradicts the INSERT INTO restriction.",
       "sources": [
         "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/copy-into/",
         "https://docs.databricks.com/aws/en/sql/language-manual/delta-copy-into"
@@ -235,290 +429,1382 @@
       "section": "Data Ingestion and Loading",
       "verification": {
         "status": "confirmed",
-        "note": "The COPY INTO page says you can create empty placeholder Delta tables whose schema is inferred when mergeSchema is true in COPY_OPTIONS, that INSERT INTO and MERGE INTO are not supported on them, that they become queryable only after COPY INTO inserts data, and that the statement is idempotent.",
-        "checkedAt": "2026-11-22"
-      },
-      "id": "q5"
-    },
-    {
-      "type": "single",
-      "objective": "2.3",
-      "prompt": "A data engineer runs an Auto Loader stream that writes CSV files into a Unity Catalog table. No schema is given, cloudFiles.schemaLocation is set, and cloudFiles.schemaEvolutionMode keeps its default. A source system starts sending files with a new column, discount_code. The stream then stops with an UnknownFieldException.\n\nWhat happened, and what is the recommended way to handle it?",
-      "choices": [
-        {
-          "id": "a",
-          "text": "Auto Loader added discount_code to the schema and then stopped the stream on purpose. Restarting the stream continues with the updated schema, so Databricks recommends running the stream in Lakeflow Jobs so it restarts automatically.",
-          "correct": true
-        },
-        {
-          "id": "b",
-          "text": "Auto Loader rejected the file and left the schema unchanged. The engineer must remove the file from the source path before restarting the stream.",
-          "correct": false
-        },
-        {
-          "id": "c",
-          "text": "Auto Loader put discount_code into the _rescued_data column and stopped. The engineer must delete the schema location to clear the error.",
-          "correct": false
-        },
-        {
-          "id": "d",
-          "text": "The schema location is corrupted. The engineer must delete the checkpoint and the schema location and reprocess all files from the beginning.",
-          "correct": false
-        }
-      ],
-      "explanation": "When no schema is provided, the default schema evolution mode is addNewColumns. In this mode, Auto Loader first adds the new columns to the schema and then fails the stream with an UnknownFieldException. When the stream restarts, it continues with the updated schema, and existing columns keep their data types. Databricks recommends running the stream as a Lakeflow Job so that it restarts automatically. Removing the offending file applies to failOnNewColumns mode. Writing new columns to _rescued_data without changing the schema is rescue mode, and the stream does not fail in that mode. Nothing is corrupted, so there is no need to reset the checkpoint.",
-      "sources": [
-        "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema"
-      ],
-      "section": "Data Ingestion and Loading",
-      "verification": {
-        "status": "confirmed",
-        "note": "The schema page says that in the default addNewColumns mode the stream fails with UnknownFieldException after Auto Loader adds the new columns, picks up the updated schema on restart, and that Databricks recommends Lakeflow Jobs for automatic restarts.",
-        "checkedAt": "2026-11-22"
-      },
-      "id": "q6"
-    },
-    {
-      "type": "single",
-      "objective": "2.3",
-      "prompt": "A data engineer uses Auto Loader to load JSON files into a Unity Catalog table that downstream reports depend on. The requirements are:\n- the job runs once an hour from Lakeflow Jobs, processes the files that have arrived, then stops so it does not keep compute running\n- the table schema must never change and the job must never fail because of new fields\n- any unexpected fields must still be kept for later review\n\nWhich configuration meets these requirements?",
-      "choices": [
-        {
-          "id": "a",
-          "text": "Use trigger(availableNow=True) and set cloudFiles.schemaEvolutionMode to rescue",
-          "correct": true
-        },
-        {
-          "id": "b",
-          "text": "Use trigger(processingTime='1 hour') and set cloudFiles.schemaEvolutionMode to addNewColumns",
-          "correct": false
-        },
-        {
-          "id": "c",
-          "text": "Use trigger(availableNow=True) and set cloudFiles.schemaEvolutionMode to failOnNewColumns",
-          "correct": false
-        },
-        {
-          "id": "d",
-          "text": "Use trigger(availableNow=True) and set cloudFiles.schemaEvolutionMode to none, with no rescued data column",
-          "correct": false
-        }
-      ],
-      "explanation": "Databricks recommends lowering compute costs by scheduling Auto Loader as batch jobs in Lakeflow Jobs with Trigger.AvailableNow. The query processes all files that arrived before it started, then stops. In rescue mode, Auto Loader never evolves the schema and the stream does not fail because of schema changes. New columns are stored in the rescued data column. A processingTime trigger keeps the stream running, which is especially expensive in directory listing mode. addNewColumns changes the schema and fails the stream. failOnNewColumns fails the stream. none ignores new columns and does not keep their data unless a rescued data column is set.",
-      "sources": [
-        "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/schema",
-        "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/auto-loader/production"
-      ],
-      "section": "Data Ingestion and Loading",
-      "verification": {
-        "status": "confirmed",
-        "note": "The production page recommends scheduling Auto Loader as batch jobs in Lakeflow Jobs with Trigger.AvailableNow, and the schema page says rescue mode never evolves the schema, never fails the stream on schema changes, and stores new columns in the rescued data column.",
-        "checkedAt": "2026-11-22"
-      },
-      "id": "q7"
-    },
-    {
-      "type": "multiple",
-      "objective": "2.5",
-      "prompt": "A Lakeflow Jobs task runs a notebook that uses spark.read.format('jdbc') to copy a 400-million-row orders table from a PostgreSQL database into a Unity Catalog table each night. The read is slow because a single thread pulls all the data. The DBA warns that the database must not be overloaded.\n\nWhich TWO changes follow Databricks guidance for speeding up the read? (Select TWO)",
-      "choices": [
-        {
-          "id": "a",
-          "text": "Set partitionColumn to a column with a uniformly distributed range of values, ideally indexed in the source database, and set lowerBound and upperBound",
-          "correct": true
-        },
-        {
-          "id": "b",
-          "text": "Set numPartitions to a moderate value, for example close to the cluster's number of executor cores, and avoid values above about 50",
-          "correct": true
-        },
-        {
-          "id": "c",
-          "text": "Set numPartitions to several thousand so each query against the database returns only a few rows",
-          "correct": false
-        },
-        {
-          "id": "d",
-          "text": "Set fetchSize to 1 so each round trip uses as little memory as possible",
-          "correct": false
-        },
-        {
-          "id": "e",
-          "text": "Put the username and password in the JDBC URL so the driver does not need to look up secrets for each partition",
-          "correct": false
-        }
-      ],
-      "explanation": "By default, a JDBC read uses a single thread. You get parallel reads by setting partitionColumn (a column with a uniformly distributed range of values) together with lowerBound, upperBound and numPartitions. An index on the partition column in the source database makes the queries faster. Very high numPartitions values are discouraged: values above 50 can overwhelm the remote database, and on small clusters numPartitions can be matched to the executor cores. A very low fetchSize causes high latency because of the many round trips. Credentials belong in Databricks secrets, not in the JDBC URL.",
-      "sources": [
-        "https://docs.databricks.com/aws/en/connect/external-systems/jdbc"
-      ],
-      "section": "Data Ingestion and Loading",
-      "verification": {
-        "status": "confirmed",
-        "note": "The JDBC page says partitionColumn needs a uniformly distributed range of values (an indexed column speeds up queries), suggests matching numPartitions to executor cores on small clusters, warns against values above 50, says a low fetchSize causes high latency, and recommends secrets for credentials.",
-        "checkedAt": "2026-11-22"
-      },
-      "id": "q8"
-    },
-    {
-      "type": "multiple",
-      "objective": "2.4",
-      "prompt": "A data engineer sets up a Lakeflow Connect managed connector to replicate change data from an on-premises SQL Server database into Unity Catalog streaming tables. The setup creates an ingestion gateway and an ingestion pipeline.\n\nWhich TWO statements about these components are correct? (Select TWO)",
-      "choices": [
-        {
-          "id": "a",
-          "text": "The ingestion gateway runs on classic compute as a continuous pipeline and stages snapshot and change data in a Unity Catalog volume",
-          "correct": true
-        },
-        {
-          "id": "b",
-          "text": "The ingestion pipeline runs only on serverless compute, does not support continuous mode, and is usually triggered on a schedule",
-          "correct": true
-        },
-        {
-          "id": "c",
-          "text": "To save cost, the gateway can be stopped between scheduled runs of the ingestion pipeline without risking lost changes",
-          "correct": false
-        },
-        {
-          "id": "d",
-          "text": "The ingestion pipeline reads directly from SQL Server's change tables, and the gateway is only used for the first snapshot",
-          "correct": false
-        },
-        {
-          "id": "e",
-          "text": "The staging location can be a foreign catalog created with Lakehouse Federation that points to the source database",
-          "correct": false
-        }
-      ],
-      "explanation": "For database connectors, the gateway runs on classic compute and pulls snapshot and change data from the source into a Unity Catalog staging volume. It has to run continuously to capture changes before the source truncates its change logs. Stopping it can drop changes and force a full refresh. The ingestion pipeline loads the staged data from the volume into the destination streaming tables. It runs only on serverless compute, does not support continuous mode, and is triggered by a scheduled job. The staging catalog cannot be a foreign catalog.",
-      "sources": [
-        "https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/sql-server-pipeline",
-        "https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/"
-      ],
-      "section": "Data Ingestion and Loading",
-      "verification": {
-        "status": "confirmed",
-        "note": "The SQL Server pipeline page says the gateway runs on classic compute as a continuous pipeline that stages data in a volume and must not be stopped manually, the ingestion pipeline runs only on serverless compute without continuous mode and is triggered by a scheduled job, and the staging catalog can't be a foreign catalog.",
-        "checkedAt": "2026-11-22"
-      },
-      "id": "q9"
-    },
-    {
-      "type": "single",
-      "objective": "2.6",
-      "prompt": "A company wants to bring Salesforce objects into Unity Catalog-governed tables for analytics. The small data team does not want to write or maintain code for source authentication, API changes, retries, incremental change capture or schema evolution, and the pipelines must be governed by Unity Catalog.\n\nWhich ingestion approach best fits these requirements?",
-      "choices": [
-        {
-          "id": "a",
-          "text": "A Lakeflow Connect managed connector for Salesforce",
-          "correct": true
-        },
-        {
-          "id": "b",
-          "text": "A notebook that calls the Salesforce REST API with the requests library, scheduled in Lakeflow Jobs",
-          "correct": false
-        },
-        {
-          "id": "c",
-          "text": "Exporting Salesforce objects to CSV in cloud storage each night and loading them with COPY INTO",
-          "correct": false
-        },
-        {
-          "id": "d",
-          "text": "An Auto Loader stream that points directly at the Salesforce instance URL",
-          "correct": false
-        }
-      ],
-      "explanation": "Lakeflow Connect managed connectors are the most automated ingestion option and cover popular SaaS sources such as Salesforce. They handle source-specific authentication, CDC, edge cases, long-term API maintenance, automatic retries and automatic schema evolution, and the ingestion pipelines they create are governed by Unity Catalog. Databricks advises starting with the most managed option that supports the source. A custom REST notebook or a CSV export with COPY INTO would make the team build and maintain the logic it wants to avoid. Auto Loader reads files from cloud object storage, not SaaS APIs.",
-      "sources": [
-        "https://docs.databricks.com/aws/en/ingestion/",
-        "https://docs.databricks.com/aws/en/ingestion/lakeflow-connect/"
-      ],
-      "section": "Data Ingestion and Loading",
-      "verification": {
-        "status": "confirmed",
-        "note": "The ingestion overview says Databricks offers fully managed connectors for enterprise apps like Salesforce, adding source-specific authentication, CDC and automated retries, and recommends starting with the most managed layer; the Lakeflow Connect page says these pipelines are governed by Unity Catalog.",
-        "checkedAt": "2026-11-22"
+        "note": "The COPY INTO guide says that in DBR 11.3 LTS+ an empty placeholder table gets its schema inferred when mergeSchema is true in COPY_OPTIONS, INSERT INTO and MERGE INTO are not supported on it, and it becomes queryable after COPY INTO loads data.",
+        "checkedAt": "2026-11-28"
       },
       "id": "q10"
     },
     {
       "type": "single",
-      "objective": "2.6",
-      "prompt": "A data engineer must ingest clickstream events continuously from an Amazon Kinesis data stream into a Unity Catalog streaming table. The team wants to define the ingestion declaratively and is willing to write some code for it. The data engineer follows Databricks' guidance to start with the most managed option that supports the source.\n\nWhich approach should the data engineer use?",
+      "objective": "2.5",
+      "prompt": "A Lakeflow Jobs job runs a notebook that uses the Databricks SQL Connector for Python, version 4.x, against a SQL warehouse. The notebook reads a region value from an external configuration file and builds the query like this:\n\ncursor.execute(f\"SELECT * FROM main.sales.orders WHERE region = '{region}'\")\n\nA security review flags the code as open to SQL injection. What should the engineer do?",
       "choices": [
         {
           "id": "a",
-          "text": "A Lakeflow Connect standard connector: read the Kinesis stream in Lakeflow Declarative Pipelines (or Structured Streaming) to write to the streaming table",
+          "text": "Use native parameterized execution: cursor.execute(\"SELECT * FROM main.sales.orders WHERE region = ?\", [region]).",
           "correct": true
         },
         {
           "id": "b",
-          "text": "COPY INTO, pointing directly at the Kinesis stream ARN",
+          "text": "Downgrade to a connector version below 3.0.0 and use its inline parameterized execution.",
           "correct": false
         },
         {
           "id": "c",
-          "text": "The upload UI for local files, run each hour",
+          "text": "Keep the f-string and replace single quotes in region with escaped quotes before running the query.",
           "correct": false
         },
         {
           "id": "d",
-          "text": "Auto Loader with cloudFiles.useNotifications set to true, pointing at the Kinesis stream",
+          "text": "Install the SQLAlchemy dialect for Databricks. It automatically sanitizes f-string queries sent through cursor.execute.",
           "correct": false
         }
       ],
-      "explanation": "Databricks lists Amazon Kinesis under the standard (SQL and Spark API) ingestion options, which are Structured Streaming, Lakeflow Declarative Pipelines and Databricks SQL. Kinesis is not listed among the managed connectors. The guidance is to start with the most managed layer and move down a layer when a source is not supported, so Lakeflow Declarative Pipelines is the right choice for declarative, continuous ingestion. COPY INTO and Auto Loader load files from cloud object storage, not event streams. Auto Loader's file notification mode only changes how it discovers files. Manual uploads of local files are not continuous ingestion.",
+      "explanation": "Versions 3.0.0 and above of the Databricks SQL Connector for Python support native parameterized query execution. It prevents SQL injection and can improve performance. The documented examples pass values with ? markers and a parameter list. Versions before 3.0.0 used inline parameterized execution, which is not safe from SQL injection. Escaping quotes by hand is fragile and is not the documented approach. The SQLAlchemy dialect is an optional extra and does not sanitize f-string queries.",
       "sources": [
-        "https://docs.databricks.com/aws/en/ingestion/"
+        "https://docs.databricks.com/aws/en/dev-tools/python-sql-connector"
       ],
       "section": "Data Ingestion and Loading",
       "verification": {
         "status": "confirmed",
-        "note": "The ingestion overview lists Amazon Kinesis under Structured Streaming, Lakeflow pipelines and Databricks SQL sources (not under managed connectors) and recommends starting with the most managed layer and moving down when a source isn't supported.",
-        "checkedAt": "2026-11-22"
+        "note": "The connector doc says version 3.0.0+ supports native parameterized execution that prevents SQL injection (examples use ? with a parameter list), while pre-3.0.0 inline execution is not safe from SQL injection.",
+        "checkedAt": "2026-11-28"
       },
       "id": "q11"
     },
     {
-      "type": "single",
-      "objective": "2.1",
-      "prompt": "A data engineer writes this SQL in a Lakeflow Declarative Pipelines pipeline to ingest Parquet files that land continuously in a Unity Catalog volume:\n\nCREATE OR REFRESH STREAMING TABLE main.raw.orders\nAS SELECT * FROM STREAM read_files(\n  '/Volumes/main/raw/landing/orders/',\n  format => 'parquet');\n\nWhich statement correctly describes this ingestion pattern?",
+      "type": "multiple",
+      "objective": "2.5",
+      "prompt": "A Java service uses the Databricks JDBC Driver, version 3, to write to Unity Catalog tables on a SQL warehouse. In each unit of work it must run an UPDATE on main.ops.inventory and an INSERT into main.ops.audit_log so that both succeed together or both fail together. The service runs many worker threads.\n\nWhich TWO statements are correct? (Select TWO)",
       "choices": [
         {
           "id": "a",
-          "text": "In a streaming table query, read_files uses Auto Loader, so each pipeline update processes newly arrived files incrementally",
+          "text": "Call connection.setAutoCommit(false), run both statements, and then explicitly call commit(), or rollback() on failure, before closing the connection.",
           "correct": true
         },
         {
           "id": "b",
-          "text": "The STREAM keyword is optional, and leaving it out still gives incremental Auto Loader ingestion",
-          "correct": false
+          "text": "The target tables must have catalog commits enabled to take part in multi-statement transactions.",
+          "correct": true
         },
         {
           "id": "c",
-          "text": "Running the cell interactively in a notebook ingests the files straight away, without creating a pipeline",
+          "text": "To keep transactions consistent, all worker threads should share a single JDBC connection.",
           "correct": false
         },
         {
           "id": "d",
-          "text": "The statement runs COPY INTO behind the scenes, so the files must be listed explicitly with a FILES clause",
+          "text": "For portability, prefer SQL commands such as BEGIN and COMMIT over JDBC methods such as setAutoCommit() and commit().",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "With version 3 of the driver, parameterized statements in the transaction can have any number of parameters.",
           "correct": false
         }
       ],
-      "explanation": "When read_files is used in a streaming table query, it uses Auto Loader, and the STREAM keyword is required. This gives incremental ingestion: new files are picked up as they arrive. In streaming queries, the schema is inferred from a sample of the data and can evolve. Databricks presents CREATE STREAMING TABLE as the recommended alternative to COPY INTO for incremental SQL ingestion, and the statement does not use a FILES clause. Lakeflow Declarative Pipelines code is not meant to run interactively. Running it in a notebook cell only checks the syntax, so a pipeline is needed to process the data.",
+      "explanation": "Multi-statement transactions group several statements into one atomic unit, and the tables must have catalog commits enabled. With JDBC, you turn off autocommit and then call commit() or rollback() explicitly before closing the connection. The guidance is to prefer JDBC methods over SQL commands for portability, so d is wrong. You should not share one connection across threads; each thread should get its own connection, so c is wrong. The driver limits parameterized statements to 256 parameters, so e is wrong.",
       "sources": [
-        "https://docs.databricks.com/aws/en/sql/language-manual/functions/read_files",
-        "https://docs.databricks.com/aws/en/ingestion/cloud-object-storage/onboard-data"
+        "https://docs.databricks.com/aws/en/integrations/jdbc-oss/example"
       ],
       "section": "Data Ingestion and Loading",
       "verification": {
         "status": "confirmed",
-        "note": "The read_files page says read_files uses Auto Loader in a streaming table query and that the STREAM keyword is required, and the onboarding page says pipeline code in a notebook cell only checks syntax and does not run query logic.",
-        "checkedAt": "2026-11-22"
+        "note": "The JDBC page says multi-statement transactions need tables with catalog commits enabled, commit() or rollback() must be called explicitly, JDBC methods are preferred over SQL commands, connections should not be shared across threads, and the parameter limit is 256.",
+        "checkedAt": "2026-11-28"
       },
       "id": "q12"
+    },
+    {
+      "type": "single",
+      "objective": "3.1",
+      "prompt": "A data engineer is building silver tables from bronze tables. The bronze tables are append-only: large event tables that grow all the time, plus a few small dimension tables. According to Databricks medallion architecture guidance, how should the silver layer read from bronze?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Use streaming reads from bronze for most sources, and keep batch reads for small datasets such as the small dimension tables.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Use batch reads of the full bronze tables on every run, then overwrite the silver tables so they always match bronze.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Skip bronze and read the silver inputs straight from the original source systems, so that schema changes are handled in one place.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Use batch reads for the large event tables and streaming reads for the small dimension tables.",
+          "correct": false
+        }
+      ],
+      "explanation": "The medallion page says that, if all sources are append-only, most reads from bronze should be streaming reads, and batch reads should be kept for small datasets such as small dimension tables. Re-reading and overwriting everything with batch jobs throws away incremental processing. Writing to silver directly from ingestion is not recommended, because schema changes or corrupt source records then cause failures. Option d has the recommendation backwards.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/lakehouse/medallion"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The medallion page says that if all sources are append-only, most reads from bronze should be streaming reads, with batch reads kept for small datasets such as small dimension tables; it also advises against writing to silver directly from ingestion.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q13"
+    },
+    {
+      "type": "single",
+      "objective": "3.1",
+      "prompt": "To save storage, a data engineer plans to write only daily aggregates per customer into the silver layer. Cleaned record-level data would not be stored anywhere after the bronze layer. Data scientists would query bronze whenever they need row-level detail. What does Databricks recommend instead?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Keep at least one validated, non-aggregated representation of each record in silver. Aggregates usually belong in the gold layer.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Keep the plan. Silver tables should hold only aggregated data, and bronze is the right layer for data scientists who need detail.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Put the cleaned record-level data in the gold layer and keep only the aggregates in silver.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Drop the bronze layer and save the cleaned records only in the aggregated silver tables.",
+          "correct": false
+        }
+      ],
+      "explanation": "Databricks says the silver layer should always include at least one validated, non-aggregated representation of each record. Aggregates usually sit in the gold layer, although heavily reused aggregates can also live in silver. Bronze is meant for workloads that build silver tables, not for analysts or data scientists, so option b is wrong. Gold is for refined, often aggregated data aligned with business needs, not cleaned row-level records, so option c is wrong. Bronze is the single source of truth that makes reprocessing and auditing possible, so dropping it (option d) is wrong.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/lakehouse/medallion"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The medallion page says silver should always include at least one validated, non-aggregated representation of each record, and aggregates are typically in gold; bronze is not meant for analysts or data scientists and is the single source of truth.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q14"
+    },
+    {
+      "type": "single",
+      "objective": "3.2",
+      "prompt": "Tables t1, t2 and t3 each have a single INT column `v`. t1 holds the values 1 and 2, t2 holds 3 and 4, and t3 holds 4 and 5. A data engineer runs:\n\n`SELECT v FROM t1 UNION SELECT v FROM t2 INTERSECT SELECT v FROM t3`\n\nWhich values does the query return?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "1, 2, 4",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "4 only",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "1, 2, 3, 4, 5",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "No rows",
+          "correct": false
+        }
+      ],
+      "explanation": "When set operations are chained, INTERSECT takes precedence over UNION and EXCEPT. The query therefore runs as t1 UNION (t2 INTERSECT t3). The INTERSECT gives {4}, and the UNION with {1, 2} gives 1, 2, 4. The answer '4 only' comes from evaluating left to right, as (t1 UNION t2) INTERSECT t3. '1, 2, 3, 4, 5' ignores the INTERSECT entirely. 'No rows' would mean the INTERSECT had no matches, but t2 and t3 share the value 4.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-qry-select-setops"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The set operators page says INTERSECT has higher precedence than UNION and EXCEPT, so the query runs as t1 UNION (t2 INTERSECT t3) = {1, 2, 4}.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q15"
+    },
+    {
+      "type": "multiple",
+      "objective": "3.2",
+      "prompt": "A Gold-layer query on Photon-enabled compute joins one large fact table to several dimension tables of different sizes and then runs several aggregations. Query planning and execution are slow. Which TWO actions follow Databricks recommendations for improving join performance? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Join the smallest tables first, then join that result to the larger tables.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Run `ANALYZE TABLE table_name COMPUTE STATISTICS`, or rely on predictive optimization, so the query planner has fresh statistics.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Replace the equi-joins with a CROSS JOIN followed by a WHERE filter, so the optimizer has more freedom.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Combine all joins and aggregations into one large query, and never save intermediate results.",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "Disable Photon so the engineer can pick the join type for each join by hand.",
+          "correct": false
+        }
+      ],
+      "explanation": "Databricks advises joining the smallest tables first when a query has several joins. It also advises keeping statistics fresh, either automatically through predictive optimization or manually with ANALYZE TABLE ... COMPUTE STATISTICS. Cross joins are expensive and should be removed from latency-sensitive workloads. The optimizer can struggle with queries that contain many joins and aggregations, and saving intermediate results can speed things up, which is the opposite of option d. Photon always selects the best join type, so disabling it does not help.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/transform/optimize-joins"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The optimize-joins page recommends joining the smallest tables first and keeping statistics fresh (predictive optimization or ANALYZE TABLE ... COMPUTE STATISTICS); it calls cross joins expensive, recommends saving intermediate results, and says Photon always selects the best join type.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q16"
+    },
+    {
+      "type": "single",
+      "objective": "3.6",
+      "prompt": "Lakeflow Declarative Pipeline A defines and updates a Gold streaming table `gold.all_orders`. Another team owns a separate pipeline, Pipeline B, which processes orders from a new region. That team wants Pipeline B to append its rows to `gold.all_orders` as well. What should the data engineer do?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Add an extra flow that reads the new region's data to Pipeline A. A table defined by a pipeline can't be updated by any other pipeline, but several flows can append to one streaming table.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Grant Pipeline B's owner MODIFY on `gold.all_orders`, so Pipeline B can append to it directly.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Also declare `gold.all_orders` in Pipeline B's source code, so the two pipelines share ownership of the table.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Convert `gold.all_orders` to a materialized view, because materialized views can be updated by more than one pipeline.",
+          "correct": false
+        }
+      ],
+      "explanation": "Streaming tables are owned and updated by a single pipeline, and tables defined by a pipeline can't be changed or updated by any other pipeline. You can, however, define multiple flows that append to one streaming table. So the new region's data should be added as another flow in Pipeline A. Granting privileges does not change pipeline ownership, and declaring the table in a second pipeline does not create shared ownership. Materialized views are also defined and updated by a single pipeline, so option d does not work either.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/ldp/concepts/streaming-tables",
+        "https://docs.databricks.com/aws/en/ldp/concepts/materialized-views"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The streaming tables page says tables defined by a pipeline can't be updated by any other pipeline but multiple flows can append to one streaming table; the materialized views page says materialized views are also defined and updated by a single pipeline.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q17"
+    },
+    {
+      "type": "multiple",
+      "objective": "3.6",
+      "prompt": "A data engineer needs to create the Gold view `analytics.gold.sales_summary`, which selects from the Unity Catalog table `prod.silver.sales`. Which TWO statements about the permissions involved are correct? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "The engineer needs USE CATALOG on `analytics`, plus USE SCHEMA and CREATE TABLE on `analytics.gold`.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "The engineer needs SELECT on `prod.silver.sales`, plus USE CATALOG on `prod` and USE SCHEMA on `prod.silver`.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "The engineer needs MODIFY on `prod.silver.sales`, because the view references it.",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "After the view is created, any user with the MANAGE privilege on it can change its query definition with ALTER VIEW.",
+          "correct": false
+        }
+      ],
+      "explanation": "To create a view, you need USE CATALOG on the parent catalog and USE SCHEMA and CREATE TABLE on the parent schema. You also need to be able to read every referenced table, which means SELECT on the table and USE CATALOG and USE SCHEMA on its parents. A view only reads its source, so MODIFY is not required. Only the view's owner can update its definition. The MANAGE privilege is not enough for that, although it does allow dropping the view.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/views/create-views"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The create-views page lists USE CATALOG, USE SCHEMA and CREATE TABLE on the parent catalog and schema, plus SELECT, USE CATALOG and USE SCHEMA on referenced objects, and says only the owner can update a view's definition because MANAGE is insufficient.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q18"
+    },
+    {
+      "type": "single",
+      "objective": "3.4",
+      "prompt": "Table `dealer` has the columns `id`, `city`, `car_model` and `quantity`. A data engineer runs:\n\n`SELECT city, car_model, sum(quantity) FROM dealer GROUP BY city`\n\nWhat happens, and how can it be fixed?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "The query fails with MISSING_AGGREGATION, because `car_model` is neither grouped nor aggregated. Add `car_model` to the GROUP BY clause, or use GROUP BY ALL.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "The query runs and returns one row per city, with an arbitrary `car_model` value from each group.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "The query runs and Databricks automatically adds `car_model` to the grouping keys.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The query fails with GROUP_BY_AGGREGATE. Move `sum(quantity)` into the GROUP BY clause to fix it.",
+          "correct": false
+        }
+      ],
+      "explanation": "Every non-aggregated expression in the SELECT list must also appear in the grouping expressions. Otherwise Databricks raises MISSING_AGGREGATION, as the GROUP BY reference example shows. You fix it by grouping by both columns, either listed explicitly or with GROUP BY ALL, which adds every non-aggregate SELECT expression. Databricks does not return arbitrary values, and plain GROUP BY does not add missing keys on its own. GROUP_BY_AGGREGATE is the error you get when the GROUP BY clause itself contains an aggregate function, so moving sum() into GROUP BY would cause that error, not fix this one.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-qry-select-groupby"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The GROUP BY reference shows 'SELECT city, car_model FROM dealer GROUP BY city' raising MISSING_AGGREGATION, says GROUP BY ALL adds all non-aggregate SELECT expressions, and says GROUP_BY_AGGREGATE is raised when GROUP BY itself contains an aggregate.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q19"
+    },
+    {
+      "type": "single",
+      "objective": "3.4",
+      "prompt": "A temporary view `person` has the columns `id`, `name` and `age`, and holds these rows: (100, 'Mary', NULL), (200, 'John', 30), (300, 'Mike', 80), (400, 'Dan', 50). A data engineer runs:\n\n`SELECT FIRST(age), FIRST(age IGNORE NULLS) FROM person`\n\nWhat is the output, as shown in the Databricks GROUP BY reference example?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "NULL and 30",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "30 and 30",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "NULL and NULL",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The query fails, because FIRST requires a GROUP BY clause.",
+          "correct": false
+        }
+      ],
+      "explanation": "By default, FIRST does not skip NULLs, so FIRST(age) returns the NULL from the first row. With IGNORE NULLS it skips NULL values and returns 30. The documentation shows exactly these results. Aggregates with no GROUP BY run as a global aggregation, so the query does not fail.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-qry-select-groupby"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The GROUP BY reference example shows FIRST(age) returning NULL and FIRST(age IGNORE NULLS) returning 30, run with no GROUP BY clause.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q20"
+    },
+    {
+      "type": "single",
+      "objective": "3.7",
+      "prompt": "In the Databricks SQL editor, a data engineer creates a standalone Gold materialized view with `CONSTRAINT valid_amount EXPECT (amount >= 0) ON VIOLATION DROP ROW`. The data steward wants to see how many rows this expectation dropped on each refresh. Where can those metrics be found?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Query the Lakeflow pipeline event log for the materialized view. The Data quality tab in the pipeline UI is not available for standalone materialized views created in Databricks SQL.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Open the backing pipeline in Jobs & Pipelines and select the Data quality tab for the dataset.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Run DESCRIBE DETAIL on the materialized view. The dropped-row count is stored as a table property.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Nowhere. Expectation metrics are recorded only for ON VIOLATION FAIL UPDATE expectations.",
+          "correct": false
+        }
+      ],
+      "explanation": "For streaming tables and materialized views backed by a standalone pipeline created in Databricks SQL, the pipeline UI does not offer the Data quality tab. You view expectation metrics by querying the event log instead. DESCRIBE DETAIL does not report expectation metrics. Metrics are tracked for warn and drop actions, but not for fail, because a fail action stops the update, so option d has it backwards.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/ldp/expectations"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The expectations page says the Data quality tab is not available for standalone materialized views and streaming tables created in Databricks SQL, that you query the event log instead, and that metrics are recorded for warn and drop but not for fail.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q21"
+    },
+    {
+      "type": "single",
+      "objective": "3.5",
+      "prompt": "A team is moving batch ETL jobs from open-source Apache Spark to Databricks classic compute. Their old cluster configuration sets `spark.dynamicAllocation.enabled = true` and `spark.dynamicAllocation.maxExecutors = 20` so that executors are added and removed as the workload changes. The data engineer wants the same elastic behavior on Databricks and plans to re-measure job runtimes after the migration. What should the engineer do?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Remove the `spark.dynamicAllocation.*` properties and turn on Databricks autoscaling for the compute resource, because Databricks does not support these properties on classic compute.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Keep the `spark.dynamicAllocation.*` properties in the compute's Spark configuration, because Databricks applies them the same way open-source Spark does.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Move the properties into each notebook with `spark.conf.set(\"spark.dynamicAllocation.enabled\", \"true\")`, because notebook-level settings override the platform's executor management.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Replace dynamic allocation by setting `spark.sql.shuffle.partitions` to a fixed high value, because the shuffle partition count controls how many executors the cluster starts.",
+          "correct": false
+        }
+      ],
+      "explanation": "The Databricks Spark configuration page lists `spark.dynamicAllocation.enabled`, `initialExecutors`, `minExecutors`, `maxExecutors` and `executorIdleTimeout` as unsupported on classic compute. Databricks either ignores them or they can cause conflicts and failures alongside Databricks features. The recommended replacement is Databricks autoscaling, which manages the executor lifecycle at the platform level. Databricks also advises against carrying over legacy Spark settings when migrating from open-source Spark, because they can override newer default behaviors. Option b is wrong because Databricks does not honor these properties. Option c is wrong because setting them in a notebook only changes where they are set, not the fact that they are unsupported, and a notebook setting applies only to that notebook's SparkSession. Option d is wrong because `spark.sql.shuffle.partitions` sets how many partitions are used when shuffling data for joins and aggregations. It does not control how many executors run.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/spark/conf"
+      ],
+      "section": "Data Transformation and Modeling",
+      "verification": {
+        "status": "confirmed",
+        "note": "The page lists spark.dynamicAllocation.enabled/initialExecutors/minExecutors/maxExecutors/executorIdleTimeout as unsupported on classic compute, with the alternative 'Configure Databricks autoscaling instead, which manages executor lifecycle at the platform level'; it also describes spark.sql.shuffle.partitions as the number of shuffle partitions for joins/aggregations, so the distractors are wrong.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q22"
+    },
+    {
+      "type": "single",
+      "objective": "4.1",
+      "prompt": "In a Lakeflow Job, a notebook task named profile_batch runs dbutils.jobs.taskValues.set(key = \"failed_checks\", value = [\"nulls\", \"dupes\"]) and sets the value to a Python list. A downstream If/else condition task uses the condition {{tasks.profile_batch.values.failed_checks}} != []. It should send runs down the false branch when the list is empty. Instead, the If/else condition task fails on every run.\n\nWhat is the most likely cause?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Only numeric, string, and boolean task values are allowed in an If/else operand. A list is a different type, so the condition expression fails.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "The != operator does a numeric comparison, and a list can't be converted to a number.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "If/else condition tasks can reference only job parameters, not task values set by upstream tasks.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The If/else task must use Run if dependencies set to \"All done\" before it can read task values from an upstream notebook task.",
+          "correct": false
+        }
+      ],
+      "explanation": "The docs say that only numeric, string, and boolean values are allowed when an operand references a task value, and that any other type makes the condition expression fail. A list is not one of the allowed types, so (a) is correct. (b) is wrong because == and != do string comparisons, not numeric ones. (c) is wrong because operands can reference job parameters, task parameters, or task values ({{tasks.<task_name>.values.<value_name>}}). (d) is wrong because Run if dependencies control when a task runs after upstream failures. They have nothing to do with which value types an operand accepts.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/tasks/if-else"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "The If/else page says only numeric, string, and boolean values are allowed when referencing task values and any other type causes the condition expression to fail; == and != perform string comparison.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q23"
+    },
+    {
+      "type": "single",
+      "objective": "4.1",
+      "prompt": "A metadata-driven Lakeflow Job uses a For each task to apply the same transformation to every table in a large data estate. Each iteration needs an object holding the table name, target schema, merge keys, and options. The full array of objects is about 300 KB.\n\nHow should the data engineer supply the iteration inputs?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Paste the full JSON array into the For each task's Inputs text box.",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "Store the array in a job parameter and reference it with {{job.parameters.<name>}} in the Inputs text box.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Have an upstream task publish the full array as a task value and reference it with {{tasks.<task_name>.values.<value_name>}}.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Pass a lookup into a larger config file, such as a small list of keys, so each iteration reads its full settings from the config file.",
+          "correct": true
+        }
+      ],
+      "explanation": "For each inputs have size limits: 5,000 characters typed directly in the Inputs box, 10,000 characters for a job parameter value, and 48 KB for values referenced through task values. The docs say that when parameters need more than 48 KB, you can pass a lookup to a larger config file. That makes (d) correct. Options (a), (b), and (c) would all go over their limits with a 300 KB array.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/tasks/for-each"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "The For each page limits inputs to 5,000 characters in the UI, 10,000 for job parameter values, and 48 KB via task values, and says to pass a lookup to a larger config file if more than 48 KB is needed.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q24"
+    },
+    {
+      "type": "multiple",
+      "objective": "4.2",
+      "prompt": "A data engineer is building out the task graph of a Lakeflow Job and managing a related Lakeflow pipeline.\n\nWhich TWO statements are correct? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Cloning a task copies all of its configuration, including its upstream dependencies, so the cloned task gets the same position in the DAG.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Adding a schedule from the pipeline UI's Schedule button creates a job with a single pipeline task.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Cloning a task copies only its source code path. You must re-create its dependencies and parameters by hand.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Adding a standalone Databricks SQL materialized view to a continuous job makes it refresh continuously.",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "Adding a schedule from the pipeline UI changes the pipeline's Pipeline mode to continuous. No job is created.",
+          "correct": false
+        }
+      ],
+      "explanation": "The docs say cloning copies all of an existing task's configuration, including upstream dependencies, so (a) is correct and (c) is wrong. They also say that adding a schedule to a pipeline creates a job with a single pipeline task, so (b) is correct and (e) is wrong. Even a Continuous trigger from that dialog creates a continuous job, not a change to the pipeline mode. (d) is wrong because the continuous-job behavior applies only to Lakeflow pipelines. Standalone materialized views and streaming tables always run in triggered mode and are scheduled with CREATE/ALTER statements.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/configure-task",
+        "https://docs.databricks.com/aws/en/jobs/tasks/pipeline"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "Configure-task says cloning copies all configurations including upstream dependencies; the pipeline page says adding a schedule creates a job with a single pipeline task and standalone MVs/streaming tables always run in triggered mode.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q25"
+    },
+    {
+      "type": "single",
+      "objective": "4.3",
+      "prompt": "A data engineer sets an advanced Scheduled trigger on a Lakeflow Job and uses Show Cron Syntax to enter a Quartz cron expression that fires every 3 seconds. The goal is near-real-time processing. During monitoring, runs start much less often than every 3 seconds, and now and then a run starts several minutes late.\n\nWhich statement explains this behavior?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Quartz cron expressions can't go below one minute, so the scheduler rounds the expression up to every minute.",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "Databricks enforces a minimum of 10 seconds between runs triggered by a job's schedule, whatever the cron expression says. The scheduler is also not meant for low-latency jobs, so network or cloud issues can delay runs by up to several minutes.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "The job is using a time zone that observes daylight saving time. Switching to UTC would make the runs start every 3 seconds.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Scheduled runs are queued until the previous run's compute shuts down, which takes several minutes on serverless.",
+          "correct": false
+        }
+      ],
+      "explanation": "The docs say Databricks enforces a minimum interval of 10 seconds between runs triggered by a schedule, regardless of the cron expression. They also say the job scheduler is not intended for low-latency jobs: runs can occasionally be delayed by up to several minutes and then start as soon as the service is available. That makes (b) correct. (a) gives the wrong minimum. (c) mixes this up with the daylight-saving issue, which only affects hourly runs around the time change. (d) is not described in the documentation.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/scheduled"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "The scheduled page states a minimum 10-second interval between schedule-triggered runs regardless of cron, and that the scheduler is not intended for low-latency jobs, with delays up to several minutes.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q26"
+    },
+    {
+      "type": "single",
+      "objective": "4.3",
+      "prompt": "A Lakeflow Job has a table update trigger on one Unity Catalog managed table. Under Advanced, Minimum time between triggers is 300 seconds and Wait after last change is 90 seconds. Right after the previous run completes (t = 0), the table is updated at t = 20 seconds and again at t = 280 seconds. No other updates happen.\n\nWhen is the earliest the next run can be triggered?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "At t = 110 seconds, 90 seconds after the first update",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "At t = 300 seconds, when the minimum time between triggers runs out",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "At t = 370 seconds, 90 seconds after the last update at t = 280",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "text": "At t = 390 seconds, the minimum time plus the wait time (300 + 90)",
+          "correct": false
+        }
+      ],
+      "explanation": "When both options are set, the trigger waits at least the minimum time between triggers (300 s). The Wait after last change timer (90 s) also resets with each new update. The update at t = 280 resets that timer, so the run can't start until t = 280 + 90 = 370 s, which is also after the 300 s minimum. This matches the documented example of 120 s and 60 s with updates at 5 s and 115 s, where the run triggers after 175 s. (a) ignores both the minimum time and the timer reset. (b) ignores the update at t = 280. (d) wrongly adds the two settings together instead of measuring the wait from the last change.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/trigger-table-update"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "The table-update page's example (min 120 s, wait 60 s, updates at 5 s and 115 s, triggers after 175 s) shows the wait timer resets from the last change, giving 280+90=370 s here.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q27"
+    },
+    {
+      "type": "single",
+      "objective": "4.3",
+      "prompt": "A data engineer sets a file arrival trigger on /Volumes/raw/landing/clickstream/, a Unity Catalog volume path. The volume's external location is not enabled for file events. Partners have uploaded files to this path for months, and it now holds about 40,000 files in nested subdirectories. The trigger isn't working reliably. The team needs to keep monitoring the whole path.\n\nWhat is the best fix?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Change the trigger path to /Volumes/raw/landing/clickstream/* so it matches only new files.",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "Enable file events on the external location, which removes the limit on the number of files in the monitored location.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Set Minimum time between triggers to 3600 seconds so the trigger has more time to list the files.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Switch to a table update trigger on the volume, because table update triggers have no file limits.",
+          "correct": false
+        }
+      ],
+      "explanation": "Without file events, the monitored location can hold at most 10,000 files, and that limit applies to the configured subpath, which here holds about 40,000. With file events enabled on the external location, there is no limit on the number of files. Volumes on such a location get file event support by default, so (b) is correct. (a) is wrong because trigger paths can't contain wildcards. (c) only controls how often runs start and does not lift the file limit. (d) is wrong because table update triggers monitor tables and views, not volumes.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/file-arrival-triggers"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "The file-arrival page says that without file events the location can hold up to 10,000 files (applied to the subpath), with file events there is no file limit, and trigger paths cannot contain wildcards.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q28"
+    },
+    {
+      "type": "single",
+      "objective": "4.4",
+      "prompt": "A FinOps team has a Lakeflow Job that builds a cost-allocation report from the Databricks billing system table. Right now the job runs every 30 minutes, but new billing records land at irregular times, so many runs find nothing new. The team wants the job to run only after new billing records have landed, and they don't want to keep a cluster running all the time.\n\nWhich approach best meets these requirements?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Add a file arrival trigger on the storage path behind the billing system table.",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "Change the job to a Continuous trigger so it picks up billing records as soon as they arrive.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Add a table update trigger that monitors the billing system table, and make sure the job's Run as principal has SELECT on it.",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "text": "Keep the time-based schedule and change it to every 10 seconds, the minimum interval, to cut latency.",
+          "correct": false
+        }
+      ],
+      "explanation": "Table update triggers can monitor system tables, and the docs give the example of triggering a job when new billing records land in a system table. They run the job when data is ready, without a continuously running cluster. The Run as principal needs SELECT on the system table, so (c) is correct. (a) is wrong because file arrival triggers monitor Unity Catalog volumes or external locations, not the storage behind system tables. (b) keeps compute running all the time. (d) is still time-based and would waste even more runs.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/trigger-table-update"
+      ],
+      "section": "Working with Lakeflow Jobs",
+      "verification": {
+        "status": "confirmed",
+        "note": "The table-update page says triggers can monitor system tables (for example, when new billing records land) without a continuously running cluster, and that the Run as principal needs SELECT on the system table.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q29"
+    },
+    {
+      "type": "single",
+      "objective": "5.1",
+      "prompt": "A data engineer works in a Databricks Git folder. They edit a Python notebook that is saved in source format (`.py`), run it so the cells show result tables, and then click **Commit & Push** with a commit message. A reviewer opens the commit in the Git provider.\n\nWhat will the reviewer see?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "The notebook's code changes, without the cell outputs. Outputs are not included in commits by default for notebooks saved in source formats.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "The code changes and the cell outputs, because Commit & Push always includes the last run's results.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "No changes. Notebooks that were run must first be exported as IPYNB before Git folders can commit them.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The cell outputs only. Code changes in source-format notebooks need a separate push from the web terminal.",
+          "correct": false
+        }
+      ],
+      "explanation": "The Git folders documentation says notebook outputs are not included in commits by default when notebooks are saved in source file formats (.py, .scala, .sql, .r). The code changes are committed and pushed as usual. To commit outputs, you have to use the IPYNB format and its output-commit controls. Source-format notebooks can be committed directly, and Commit & Push commits and pushes the code changes in one action, so no export or web-terminal push is needed.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/repos/git-operations-with-repos"
+      ],
+      "section": "Implementing CI/CD",
+      "verification": {
+        "status": "confirmed",
+        "note": "The Git folders page says notebook outputs aren't included in commits by default when notebooks are saved in source file formats (.py, .scala, .sql, .r), while Commit & Push commits and pushes the code changes.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q30"
+    },
+    {
+      "type": "single",
+      "objective": "5.1",
+      "prompt": "A data engineer has configured valid Git credentials in **Settings > Linked accounts**. They try to clone a private repository into the shared workspace folder `/Workspace/Shared/team_projects` with **Create > Git folder**, but the operation fails with a permission error. They only have CAN EDIT on that folder.\n\nWhat is the most likely fix?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Get CAN MANAGE permission on the parent folder `/Workspace/Shared/team_projects`, or create the Git folder in a location where they already have CAN MANAGE.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Turn on sparse checkout mode, because private repositories can only be cloned as a subset of directories.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Remove the Git credential. Private repositories are cloned with the workspace's own identity, not with user credentials.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Ask a workspace admin to add the repository to the Git URL allowlist. Clone permissions are controlled only by the allowlist.",
+          "correct": false
+        }
+      ],
+      "explanation": "To create a Git folder, you need CAN MANAGE permission on the parent folder where it will be created. The troubleshooting guidance for permission errors also says to check CAN MANAGE on the parent folder and to make sure the Git credentials are valid. Sparse checkout only limits which directories are cloned to handle size limits; it has nothing to do with permissions. Private repositories need Git credentials, so removing them would make things worse. A Git URL allowlist restricts which repository URLs can be used, but it does not replace folder permissions.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/repos/git-operations-with-repos",
+        "https://docs.databricks.com/aws/en/repos/repos-setup"
+      ],
+      "section": "Implementing CI/CD",
+      "verification": {
+        "status": "confirmed",
+        "note": "The page says you must have CAN MANAGE permission on the parent folder where you create the Git folder, and its troubleshooting section says to check CAN MANAGE on the parent folder when you get permission errors.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q31"
+    },
+    {
+      "type": "single",
+      "objective": "5.2",
+      "prompt": "A Declarative Automation Bundle defines job clusters for its Lakeflow Jobs. It has a `dev` target with `mode: development` and a `prod` target with `mode: production`. During development, a data engineer wants to run every job on their existing interactive cluster `0123-456789-abcdef` without changing the job cluster definitions in the YAML.\n\nWhich statement is correct?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "In `dev`, they can run `databricks bundle deploy -t dev --cluster-id 0123-456789-abcdef` (or set `cluster_id`) to override all cluster definitions. Production mode does not allow this kind of override in `prod`.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "`--cluster-id` works the same in both targets, so the same command can be used safely to deploy to `prod`.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Cluster definitions can be overridden only in `prod`, because development mode locks cluster settings to keep shared workspaces consistent.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Neither target supports overriding clusters. The engineer must create a separate bundle that references the interactive cluster.",
+          "correct": false
+        }
+      ],
+      "explanation": "Development mode allows `--cluster-id <cluster-id>` on `bundle deploy`, or a `cluster_id` mapping on the target or bundle, to override all existing cluster definitions in the bundle. Production mode does not allow cluster definitions to be overridden by `--cluster-id` or `cluster_id`. So the override works in dev but not in prod. That rules out the options saying it works the same in both targets, works only in prod, or works in neither.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes",
+        "https://docs.databricks.com/aws/en/dev-tools/cli/bundle-commands"
+      ],
+      "section": "Implementing CI/CD",
+      "verification": {
+        "status": "confirmed",
+        "note": "The deployment-modes page says development mode lets you use --cluster-id (or cluster_id) to override all existing cluster definitions, but production mode does not allow this override.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q32"
+    },
+    {
+      "type": "multiple",
+      "objective": "5.3",
+      "prompt": "A team promotes a Declarative Automation Bundle to a `prod` target with `mode: production`. Deployments run under an individual user's identity, not a service principal. The bundle contains a Lakeflow Job and a Lakeflow Declarative Pipeline.\n\nWhich TWO validations does production mode perform during `databricks bundle deploy -t prod`? (Select TWO.)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "It checks that `run_as` and `permissions` are specified, so it is clear which identities have which permissions on the deployment.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "It checks that the related deployed Lakeflow Declarative Pipelines are marked `development: false`.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "It checks that all job schedules are paused, so production runs do not start before approval.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "It checks that every resource name starts with the prefix `[prod ${workspace.current_user.short_name}]`.",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "It checks that concurrent runs are enabled on all jobs, so throughput is as high as possible.",
+          "correct": false
+        }
+      ],
+      "explanation": "Production mode checks that the related Lakeflow pipelines are marked `development: false`. When service principals are not used, it also checks that `run_as` and `permissions` are specified, and that paths such as `root_path` are not overridden to a specific user. The other options mix up development-mode behaviors with production mode. Development mode pauses schedules and triggers, adds the `[dev <user>]` name prefix, and enables concurrent runs. Production mode does not apply any of these.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/dev-tools/bundles/deployment-modes"
+      ],
+      "section": "Implementing CI/CD",
+      "verification": {
+        "status": "confirmed",
+        "note": "The deployment-modes page says production mode checks that pipelines are development: false and, when service principals aren't used, that run_as and permissions are specified; pausing schedules, the name prefix and concurrent runs are development-mode behaviors.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q33"
+    },
+    {
+      "type": "single",
+      "objective": "5.4",
+      "prompt": "A Declarative Automation Bundle contains a Lakeflow Job `my_job`, a Lakeflow Declarative Pipeline `my_pipeline`, and several other resources. While iterating in a development workspace, a data engineer wants to push only their changes to `my_job` and `my_pipeline` with the Databricks CLI, without redeploying everything else.\n\nWhich command should they use, and what is the caveat?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "`databricks bundle deploy --select jobs.my_job --select pipelines.my_pipeline`. Only those resources and their required upstream dependencies are deployed, and downstream resources are not updated, so the option is recommended for development workspaces only.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "`databricks bundle deploy --select jobs.my_job --select pipelines.my_pipeline`. All downstream resources are also redeployed automatically, so the option is safe for production.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "`databricks bundle deploy --force my_job,my_pipeline`. `--force` limits the deployment to the listed resources.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "`databricks bundle deployment bind my_job my_pipeline`. Binding redeploys only the named resources.",
+          "correct": false
+        }
+      ],
+      "explanation": "The `--select` option deploys only the specified resources, plus their required upstream dependencies. You can repeat the flag or pass a comma-separated list. Downstream resources and dependencies are not updated, which can cause dependency errors, so Databricks recommends using it only for development workspaces and not in production. `--force` overrides validations such as the Git branch check; it does not select resources. `bundle deployment bind` links a bundle resource to an existing workspace resource; it does not do a partial deployment.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/dev-tools/cli/bundle-commands"
+      ],
+      "section": "Implementing CI/CD",
+      "verification": {
+        "status": "confirmed",
+        "note": "The bundle-commands page says --select deploys only the specified resources plus required upstream dependencies, does not update downstream resources, and is recommended only for development workspaces; it shows the example 'databricks bundle deploy --select jobs.my_job --select pipelines.my_pipeline'.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q34"
+    },
+    {
+      "type": "single",
+      "objective": "6.1",
+      "prompt": "A team uses Apache Airflow to start a nightly Databricks workload with the DatabricksSubmitRunOperator, which calls the Jobs API runs/submit endpoint. A data engineer wants to compare last night's run time with earlier runs. On the Runs tab under Jobs & Pipelines, the engineer filters by the workload's name, but no runs appear, even though the workload has run every night for weeks.\n\nWhat explains this, and what should the team do so that future runs can be found by name and compared over time?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Runs started by external orchestrators such as Airflow never appear in the Runs tab. The team must query the jobs system tables to see them.",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "runs/submit creates one-time runs that have no saved job, so a Name filter can't find them. The engineer can find past runs by Run ID, Run as, or Start time. For durable history that Name searches can find, the team should create a job and trigger that job instead of using runs/submit.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "The Runs tab only shows runs from the last 48 hours. The engineer should widen the Finished runs count graph to 60 days so the earlier runs appear.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "The Name filter only matches jobs the engineer owns. The engineer should turn on the Owned by me filter so the Airflow runs appear.",
+          "correct": false
+        }
+      ],
+      "explanation": "The docs say runs submitted through runs/submit, including runs from Airflow's DatabricksSubmitRunOperator, are one-time runs with no saved job behind them. Because they have no job, a Name filter can't find them. You can still find them by Run ID, Run as, or Start time. The docs recommend creating a job and running it if you want durable runs that show up in Name searches. Option a is wrong because runs started by external tools such as Airflow do appear in the runs list. Option c is wrong because the runs list covers the last 60 days, and the 48-hour window applies only to the Finished runs count graph. Option d is wrong because the Owner filter limits results to jobs you own. It doesn't make job-less runs appear.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/monitor"
+      ],
+      "section": "Troubleshooting, Monitoring, and Optimization",
+      "verification": {
+        "status": "confirmed",
+        "note": "The Monitor page says runs/submit runs, including those from Airflow's DatabricksSubmitRunOperator, have no saved job, so you can't find them by job Name; it says to filter by Run ID, Run as, or Start time, or to create a job and run it instead, and it notes that runs from external orchestrators do appear, the runs list covers 60 days, and only the graph is limited to 48 hours.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q35"
+    },
+    {
+      "type": "single",
+      "objective": "6.2",
+      "prompt": "A data engineer opens the Runs tab of a multi-task Lakeflow Jobs job while the current run is still in progress. In the matrix view for this run, the extract_orders task cell is green, the transform_orders cell is yellow, and the load_orders cell, which depends on transform_orders, is grey.\n\nWhat is the most accurate reading of the matrix view?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "transform_orders failed and was skipped. load_orders was canceled because of the failure, so the engineer should start a repair run now.",
+          "correct": false
+        },
+        {
+          "id": "b",
+          "text": "transform_orders is running longer than its configured expected completion time. load_orders has already timed out.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "transform_orders had an unsuccessful attempt and is waiting for a retry. load_orders hasn't run yet and is shown in grey, the color used for pending, canceled, or timed-out runs, while it waits for its upstream task.",
+          "correct": true
+        },
+        {
+          "id": "d",
+          "text": "transform_orders succeeded with failures. load_orders was skipped because a Run if condition wasn't met.",
+          "correct": false
+        }
+      ],
+      "explanation": "In the matrix view, successful runs are green, unsuccessful runs are red, skipped runs are pink, and runs waiting for a retry are yellow. Pending, canceled, and timed-out runs are grey. A yellow transform_orders cell means the task is waiting to retry. While the run is still in progress, the grey load_orders cell fits a downstream task that is pending. Option a is wrong because failed tasks are red and skipped tasks are pink, and you don't repair a run that is still active. Option b is wrong because yellow doesn't mean the expected completion time was exceeded; the UI shows a separate warning for that. Option d is wrong because yellow doesn't mean succeeded with failures, and skipped tasks are pink, not grey.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/jobs/monitor"
+      ],
+      "section": "Troubleshooting, Monitoring, and Optimization",
+      "verification": {
+        "status": "confirmed",
+        "note": "The Monitor page says that in the matrix view successful runs are green, unsuccessful red, skipped pink and waiting for retry yellow, while pending, canceled or timed-out runs are grey, which supports option c and rules out the other readings.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q36"
+    },
+    {
+      "type": "single",
+      "objective": "6.3",
+      "prompt": "A batch query joins a large fact table with a small dimension table, and adaptive query execution (AQE) uses its default settings. To check whether AQE switched the join to a broadcast hash join, a data engineer runs SQL EXPLAIN on the query. The output shows a SortMergeJoin with a large shuffle on both sides. The engineer concludes that AQE didn't change the join strategy.\n\nWhy is this conclusion unreliable, and how should the engineer check it?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "SQL EXPLAIN doesn't run the query, so it shows only the initial plan, before AQE can re-optimize it. The engineer should run the query and look at the query plan in the Spark UI, or use DataFrame.explain() after execution, and compare the final plan's join node with the initial plan.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "SQL EXPLAIN shows only the final plan, so AQE must have applied the broadcast join before EXPLAIN ran. No further check is needed.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "AQE applies only to streaming queries, so the join will always stay a sort merge join. The engineer should add a broadcast hint.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "AQE changes the join strategy only when it reorders the joins. The engineer should check the Spark UI for a reordered join sequence.",
+          "correct": false
+        }
+      ],
+      "explanation": "SQL EXPLAIN doesn't execute the query, so AQE can't re-optimize it. The output shows only the initial plan, which can differ from the plan AQE actually runs. The Spark UI query plan shows the current plan and updates while the query runs. DataFrame.explain() shows both the initial plan and the current or final plan. If AQE changed the join strategy, the final plan has a different physical join node than the initial plan. Option b is wrong because it gets the behavior backwards. Option c is wrong because AQE doesn't apply to streaming queries at all; it applies to non-streaming queries that have an exchange or a subquery. Option d is wrong because AQE doesn't reorder joins at runtime.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/optimizations/aqe"
+      ],
+      "section": "Troubleshooting, Monitoring, and Optimization",
+      "verification": {
+        "status": "confirmed",
+        "note": "The AQE page says SQL EXPLAIN doesn't run the query, so it shows only the initial plan; the Spark UI and DataFrame.explain() show the current or final plan, and a join strategy change appears as a different physical join node, while AQE skips streaming queries and doesn't reorder joins.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q37"
+    },
+    {
+      "type": "multiple",
+      "objective": "6.4",
+      "prompt": "Predictive optimization is enabled for sales.orders, a Unity Catalog managed Delta table. The workspace runs Databricks Runtime 18 LTS. The table's file count keeps growing, and a data engineer suspects that predictive optimization is skipping compaction. The engineer wants to find out why.\n\nWhich TWO statements are correct? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Running DESCRIBE TABLE EXTENDED sales.orders AS JSON returns a predictive_optimization_evaluations field. That field shows the most recent evaluation result for each operation type, such as COMPACTION, CLUSTERING, and VACUUM.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "In Catalog Explorer, the table's History tab can be filtered to Automatic runs. Rows labeled Not applied are skipped operations, and clicking one shows the skip reason.",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "The predictive_optimization_evaluations field keeps the full history of every past evaluation, so the engineer can trend skip reasons over months.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Skip reasons appear immediately after each write to the table, so an empty result means predictive optimization hasn't evaluated the table and has been disabled.",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "The evaluation output includes skip reasons for ANALYZE operations, so the engineer can confirm whether statistics collection was skipped.",
+          "correct": false
+        }
+      ],
+      "explanation": "On Databricks Runtime 18 LTS and above, you can check skip reasons in two ways. The first is DESCRIBE TABLE EXTENDED ... AS JSON, whose predictive_optimization_evaluations field shows the latest result for each operation type (COMPACTION, CLUSTERING, AUTO_CLUSTERING_COLUMN_SELECTION, VACUUM). The second is the Catalog Explorer History tab, where you filter to Automatic runs and click rows labeled Not applied. Option c is wrong because only the latest evaluation is shown, with no history. Option d is wrong because results can take up to 24 hours to appear, so an empty result doesn't mean the feature is disabled. Option e is wrong because the evaluation output doesn't show skip reasons for ANALYZE.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/optimizations/predictive-optimization"
+      ],
+      "section": "Troubleshooting, Monitoring, and Optimization",
+      "verification": {
+        "status": "confirmed",
+        "note": "The predictive optimization page says DESCRIBE TABLE EXTENDED ... AS JSON returns predictive_optimization_evaluations with only the latest result per operation type, and the History tab filtered to Automatic runs shows Not applied rows with skip reasons; results can take up to 24 hours, and ANALYZE skip reasons aren't shown.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q38"
+    },
+    {
+      "type": "single",
+      "objective": "7.1",
+      "prompt": "The Unity Catalog external Delta table main.sales.orders_ext has Apache Iceberg reads (UniForm) enabled. A data engineer wants to convert it to a Unity Catalog managed table on serverless compute, keep performance and compatibility at their best, and keep the table's Delta history. Which command should the engineer run?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "ALTER TABLE main.sales.orders_ext SET MANAGED TRUNCATE UNIFORM HISTORY;",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "ALTER TABLE main.sales.orders_ext SET MANAGED COPY;",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "ALTER TABLE main.sales.orders_ext SET MANAGED MOVE TRUNCATE UNIFORM HISTORY;",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "CREATE TABLE main.sales.orders_mgd AS SELECT * FROM main.sales.orders_ext; then drop the external table.",
+          "correct": false
+        }
+      ],
+      "explanation": "For external tables that already have Iceberg reads enabled, the docs say to run ALTER TABLE ... SET MANAGED TRUNCATE UNIFORM HISTORY to keep table performance and compatibility at their best. TRUNCATE UNIFORM HISTORY only truncates the UniForm Iceberg history. It does not remove Delta history. MOVE and COPY are only for foreign tables. If you add either one when converting an external table, the command fails with DELTA_ALTER_TABLE_SET_MANAGED_UNSUPPORTED_COPY_MOVE_SYNTAX. CTAS can convert a table, but Databricks recommends SET MANAGED instead. CTAS also does not keep the table's history, permissions or minimal-downtime behavior.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/tables/convert-to-managed"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "For external tables that already have Iceberg reads enabled, the page says to run SET MANAGED TRUNCATE UNIFORM HISTORY, which keeps Delta history and works on serverless; adding MOVE or COPY to an external table fails, and SET MANAGED is recommended over CTAS and keeps table history.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q39"
+    },
+    {
+      "type": "single",
+      "objective": "7.1",
+      "prompt": "A Structured Streaming job writes to the Unity Catalog external table main.iot.readings by its storage path. A data engineer converts the table with ALTER TABLE main.iot.readings SET MANAGED;. Right after the conversion, the running stream fails. What should the engineer do to get the stream working again?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Restart the stream with the same configuration. Path-based redirect will send its reads and writes to the new managed location.",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Run ALTER TABLE main.iot.readings UNSET MANAGED, because streaming writes are not supported on managed tables.",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Run MSCK REPAIR TABLE main.iot.readings SYNC METADATA, then wait for the stream to resume automatically.",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Delete the stream's checkpoint and rebuild the table from scratch, because path-based access to converted tables is blocked.",
+          "correct": false
+        }
+      ],
+      "explanation": "The docs say that existing read and write streams fail after a table is converted. You should restart them with the same configurations so they automatically use path-based redirect. Databricks also recommends moving to name-based access over time, to avoid the small performance overhead of the redirect. Rolling back (UNSET MANAGED) is not needed, because managed tables support streaming. MSCK REPAIR ... SYNC METADATA syncs metadata after an outside client changes it, which is a different problem. Path-based access is redirected, not blocked, so you do not need to reset the checkpoint or rebuild the table.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/tables/convert-to-managed"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "The page says existing read and write streams fail after conversion and should be restarted with the same configurations so they automatically use path-based redirect.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q40"
+    },
+    {
+      "type": "multiple",
+      "objective": "7.1",
+      "prompt": "A data engineer has an external location that covers s3://acme-curated/. Which TWO operations create a Unity Catalog EXTERNAL table? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "df.write.option(\"path\", \"s3://acme-curated/orders\").saveAsTable(\"main.sales.orders\")",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "CREATE TABLE main.sales.orders_summary LOCATION 's3://acme-curated/orders_summary' AS SELECT * FROM main.sales.orders;",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "df.write.saveAsTable(\"main.sales.orders\")",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "CREATE TABLE main.sales.orders (id INT, amount DOUBLE) USING DELTA;",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "CREATE TABLE main.sales.orders_copy AS SELECT * FROM main.sales.orders;",
+          "correct": false
+        }
+      ],
+      "explanation": "An external table is one where you specify the storage location yourself. The docs show two ways to do this: a DataFrame write with .option(\"path\", ...) before saveAsTable, and CREATE TABLE ... LOCATION '<path>' AS SELECT. Statements that leave out a path or LOCATION create managed tables. For those, Unity Catalog chooses the storage location from the managed storage location of the schema, catalog or metastore. That is why the plain saveAsTable, the CREATE TABLE with a column list and the CTAS without LOCATION all create managed tables.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/tables/external",
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/managed-versus-external"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "The external tables page shows creating external tables with .option(\"path\", ...).saveAsTable and with CREATE TABLE ... LOCATION ... AS SELECT, and the managed-vs-external page says Unity Catalog sets the storage location for managed tables.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q41"
+    },
+    {
+      "type": "single",
+      "objective": "7.2",
+      "prompt": "A Lakeflow Jobs workflow runs as a member of the group ml-serving and must load the Unity Catalog registered model prod.ml_team.churn_model for batch scoring. The group already has USE CATALOG on prod and USE SCHEMA on prod.ml_team. Which statement grants the needed access?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "GRANT EXECUTE ON FUNCTION prod.ml_team.churn_model TO `ml-serving`;",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "GRANT EXECUTE ON MODEL prod.ml_team.churn_model TO `ml-serving`;",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "GRANT SELECT ON TABLE prod.ml_team.churn_model TO `ml-serving`;",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "GRANT USE MODEL ON SCHEMA prod.ml_team TO `ml-serving`;",
+          "correct": false
+        }
+      ],
+      "explanation": "In Unity Catalog, registered models are a type of function. To grant a privilege on a model, you use GRANT ON FUNCTION. The docs give the example GRANT EXECUTE ON FUNCTION prod.ml_team.iris_model TO `ml-team-acme`. The group name is in backticks because it contains a hyphen. ON MODEL is not the documented syntax for this grant. SELECT on a table does not apply to a model. USE MODEL is not a real Unity Catalog privilege.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges/",
+        "https://docs.databricks.com/aws/en/sql/language-manual/security-grant"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "The manage-privileges page says registered models are a type of function, so you must use GRANT ON FUNCTION, for example GRANT EXECUTE ON FUNCTION prod.ml_team.iris_model.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q42"
+    },
+    {
+      "type": "single",
+      "objective": "7.2",
+      "prompt": "A workspace was enabled for Unity Catalog automatically, so it has a workspace catalog. A newly added workspace user has not received any explicit grants. Which action can this user perform without any additional GRANT statements?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Create a table in the default schema of the workspace catalog",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Create a new schema in the workspace catalog",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Grant SELECT on tables in the workspace catalog to other users",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Create a table in any schema of the workspace catalog",
+          "correct": false
+        }
+      ],
+      "explanation": "All workspace users get USE CATALOG on the workspace catalog. On the catalog's default schema, they also get USE SCHEMA, CREATE TABLE, CREATE VOLUME, CREATE MODEL, CREATE FUNCTION and CREATE MATERIALIZED VIEW. That means the user can create a table in the default schema. These defaults do not include CREATE SCHEMA on the catalog, and they do not include privileges on other schemas. Workspace admins own the workspace catalog by default, so they are the ones who manage its privileges, not every user.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/manage-privileges/"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "The page says all workspace users get USE CATALOG on the workspace catalog, plus USE SCHEMA and CREATE TABLE (among other privileges) on its default schema only; workspace admins own the catalog.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q43"
+    },
+    {
+      "type": "single",
+      "objective": "7.3",
+      "prompt": "A data engineer applies a column mask to a large table. The mask's SQL UDF computes unit_price as amount / quantity for users who are not in the finance group. Queries on the table have become slow, because the expression can raise a division-by-zero error and that stops the compiler from pushing operations down in the query plan. Which change follows Databricks' performance guidance for row filters and column masks?",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Rewrite the expression with try_divide(amount, quantity) so it is deterministic and cannot throw an error",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Rewrite the mask as a Python UDF, which the optimizer can push down more easily than SQL",
+          "correct": false
+        },
+        {
+          "id": "c",
+          "text": "Replace the division with a subquery against a mapping table of precomputed unit prices",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Pass every column of the table to the UDF as an argument so the optimizer has full context",
+          "correct": false
+        }
+      ],
+      "explanation": "The docs say to use deterministic expressions that cannot throw errors, such as try_divide. Expressions that can raise errors, like ANSI division, stop the SQL compiler from pushing operations down, because an error could reveal information about values before they are filtered or masked. The guidance also says to prefer SQL UDFs over Python UDFs, because Python UDFs are slower and offer fewer optimization opportunities. It says to prefer simple CASE expressions over mapping tables or subqueries. Finally, it says to use fewer UDF arguments, because Databricks cannot optimize away column references that come from UDF arguments.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks/"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "The performance recommendations say to use deterministic expressions that cannot throw errors, such as try_divide, to prefer SQL UDFs over Python UDFs, to avoid mapping tables and subqueries, and to use fewer UDF arguments.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q44"
+    },
+    {
+      "type": "multiple",
+      "objective": "7.3",
+      "prompt": "A data engineer adds a table-level column mask to the ssn column of the Unity Catalog table prod.hr.employees with ALTER TABLE ... ALTER COLUMN ssn SET MASK. Which TWO operations on this table are NOT supported after the mask is applied? (Select TWO)",
+      "choices": [
+        {
+          "id": "a",
+          "text": "Querying an earlier version with SELECT * FROM prod.hr.employees VERSION AS OF 12",
+          "correct": true
+        },
+        {
+          "id": "b",
+          "text": "Creating a deep clone of the table with CREATE TABLE prod.hr.employees_bkp DEEP CLONE prod.hr.employees",
+          "correct": true
+        },
+        {
+          "id": "c",
+          "text": "Querying the table from a SQL warehouse",
+          "correct": false
+        },
+        {
+          "id": "d",
+          "text": "Querying the table from standard access mode compute on Databricks Runtime 13.3 LTS",
+          "correct": false
+        },
+        {
+          "id": "e",
+          "text": "Removing the mask later with ALTER TABLE prod.hr.employees ALTER COLUMN ssn DROP MASK",
+          "correct": false
+        }
+      ],
+      "explanation": "The documented limitations say time travel is not supported with table-level row filters or column masks. They also say deep and shallow clones are not supported on tables that have row-level security or column masks. Reading the table from a SQL warehouse is supported. So is standard access mode on Databricks Runtime 12.2 LTS or above, which includes 13.3 LTS. DROP MASK is the documented way to remove a column mask from a column.",
+      "sources": [
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks/",
+        "https://docs.databricks.com/aws/en/data-governance/unity-catalog/filters-and-masks/manually-apply"
+      ],
+      "section": "Governance and Security",
+      "verification": {
+        "status": "confirmed",
+        "note": "The limitations list says time travel and deep or shallow clones are not supported with table-level row filters or column masks, while SQL warehouses, standard access mode on 12.2 LTS and above, and DROP MASK are all supported.",
+        "checkedAt": "2026-11-28"
+      },
+      "id": "q45"
     }
   ]
 }
